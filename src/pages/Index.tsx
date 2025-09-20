@@ -53,9 +53,9 @@ const Index = () => {
             <div className="grid lg:grid-cols-2 gap-6">
               <ModelPanel
                 type="classical"
-                modelName="Shallow CNN / Logistic"
-                params="1.2K"
-                size="0.8 MB"
+                modelName={classicalData.name || "Shallow CNN / Logistic"}
+                params={classicalData.params || "1.2K"}
+                size={classicalData.size || "0.8 MB"}
                 confidence={classicalData.confidence}
                 prediction={classicalData.prediction}
                 isRunning={classicalData.isRunning}
@@ -66,9 +66,9 @@ const Index = () => {
 
               <ModelPanel
                 type="quantum"
-                modelName="Variational Quantum Classifier"
-                params="420 (effective)"
-                size="0.25 MB (pruned)"
+                modelName={quantumData.name || "Variational Quantum Classifier"}
+                params={quantumData.params || "420 (effective)"}
+                size={quantumData.size || "0.25 MB (pruned)"}
                 confidence={quantumData.confidence}
                 prediction={quantumData.prediction}
                 isRunning={quantumData.isRunning}
@@ -79,7 +79,10 @@ const Index = () => {
             </div>
 
             {/* Central Visualization */}
-            <VisualizationPanel />
+            <VisualizationPanel
+              classicalParams={classicalData.params}
+              quantumParams={quantumData.params}
+            />
 
             {/* Expandable Technical Section */}
             <ExpandableSection />

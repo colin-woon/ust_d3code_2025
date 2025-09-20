@@ -46,10 +46,30 @@ const CustomBarShape = ({ x, y, width, height, index }: { x: number; y: number; 
   );
 };
 
-export const VisualizationPanel = memo(() => {
+interface VisualizationPanelProps {
+  classicalParams?: string;
+  quantumParams?: string;
+}
+
+export const VisualizationPanel = memo(({ classicalParams, quantumParams }: VisualizationPanelProps) => {
   // Audio state for waveform visualizer
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  const liveParamsData = useMemo(() => {
+    const parseParams = (paramString?: string) => {
+      if (!paramString) return 0;
+      // Handles formats like "1.2K" or "420"
+      const num = parseFloat(paramString);
+      if (paramString.toUpperCase().includes('K')) return num * 1000;
+      return num;
+    };
+
+    return [
+      { name: 'Classical', params: parseParams(classicalParams) },
+      { name: 'Quantum', params: parseParams(quantumParams) },
+    ];
+  }, [classicalParams, quantumParams]);
 
   const getStatus = () => {
     if (isProcessing) return "Processing...";
@@ -203,7 +223,7 @@ export const VisualizationPanel = memo(() => {
 
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%" debounce={200}>
-              <BarChart data={mockParamsData} margin={{ top: 20, right: 30, left: 20, bottom: 10 }}>
+              <BarChart data={liveParamsData} margin={{ top: 20, right: 30, left: 20, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis
                   dataKey="name"
@@ -228,7 +248,7 @@ export const VisualizationPanel = memo(() => {
                   formatter={(value) => [`${value} parameters`, 'Count']}
                 />
                 <Bar dataKey="params" name="Parameters" isAnimationActive={false}>
-                  {mockParamsData.map((entry, index) => (
+                  {liveParamsData.map((entry, index) => (
                     <Cell
                       key={`cell-${index}`}
                       fill={index === 0 ? "hsl(var(--primary))" : "hsl(var(--secondary))"}

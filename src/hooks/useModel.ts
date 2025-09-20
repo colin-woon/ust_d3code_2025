@@ -2,7 +2,7 @@
  * React hook for managing model predictions
  */
 import { useState, useCallback, useMemo } from 'react';
-import { apiClient, PredictionResult, BatchPredictionResult } from '@/services/apiClient';
+import { apiClient, PredictionResult, BatchPredictionResult, ModelInfo } from '@/services/apiClient';
 
 export interface ModelState {
   confidence: number;
@@ -11,6 +11,10 @@ export interface ModelState {
   error?: string;
   processingTime?: number;
   isMock?: boolean;
+  // Add model details
+  name?: string;
+  params?: string;
+  size?: string;
 }
 
 export interface UseModelReturn {
@@ -47,11 +51,27 @@ export const useModel = (): UseModelReturn => {
     try {
       await apiClient.healthCheck();
       setIsBackendHealthy(true);
+      // Fetch model info if backend is healthy
+      const models = await apiClient.getModels();
+      if (models.classical) {
+        updateModelState('classical', {
+          name: models.classical.name,
+          params: models.classical.params,
+          size: models.classical.size
+        });
+      }
+      if (models.quantum) {
+        updateModelState('quantum', {
+          name: models.quantum.name,
+          params: models.quantum.params,
+          size: models.quantum.size
+        });
+      }
     } catch (error) {
       console.warn('Backend not available:', error);
       setIsBackendHealthy(false);
     }
-  }, []);
+  }, [updateModelState]);
 
   const runSinglePrediction = useCallback(async (
     audioFile: File,

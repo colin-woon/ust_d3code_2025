@@ -5,6 +5,22 @@
 
 const API_BASE_URL = 'http://localhost:5000';
 
+// Backend response interface
+interface BackendPredictionResult {
+  prediction: 'Real' | 'Fake';
+  confidence: {
+    fake_percentage: number;
+    real_percentage: number;
+  };
+  segment_predictions?: string[];
+  processing_time: number;
+  model_type: string;
+  model_name: string;
+  mock?: boolean;
+  error?: string;
+}
+
+// Frontend interface (what the UI expects)
 export interface PredictionResult {
   confidence: number;
   prediction: 'REAL' | 'FAKE';
@@ -13,6 +29,7 @@ export interface PredictionResult {
   model_name: string;
   mock?: boolean;
   error?: string;
+  segment_predictions?: string[];
 }
 
 export interface BatchPredictionResult {
@@ -47,6 +64,28 @@ class ApiClient {
 
   constructor(baseUrl: string = API_BASE_URL) {
     this.baseUrl = baseUrl;
+  }
+
+  /**
+   * Transform backend response to frontend format
+   */
+  private transformPredictionResult(backendResult: BackendPredictionResult): PredictionResult {
+    // Convert confidence object to single number
+    // For fake audio, use fake_percentage; for real audio, use real_percentage
+    const confidence = backendResult.prediction === 'Fake' 
+      ? backendResult.confidence.fake_percentage 
+      : backendResult.confidence.real_percentage;
+
+    return {
+      confidence: Math.round(confidence),
+      prediction: backendResult.prediction.toUpperCase() as 'REAL' | 'FAKE',
+      processing_time: backendResult.processing_time,
+      model_type: backendResult.model_type,
+      model_name: backendResult.model_name,
+      mock: backendResult.mock,
+      error: backendResult.error,
+      segment_predictions: backendResult.segment_predictions,
+    };
   }
 
   /**
@@ -88,7 +127,8 @@ class ApiClient {
       throw new Error(`Prediction failed: ${errorData.error || response.statusText}`);
     }
 
-    return response.json();
+    const backendResult: BackendPredictionResult = await response.json();
+    return this.transformPredictionResult(backendResult);
   }
 
   /**
@@ -108,7 +148,13 @@ class ApiClient {
       throw new Error(`Batch prediction failed: ${errorData.error || response.statusText}`);
     }
 
-    return response.json();
+    const backendResponse = await response.json();
+    
+    return {
+      classical: this.transformPredictionResult(backendResponse.classical),
+      quantum: this.transformPredictionResult(backendResponse.quantum),
+      processing_time: backendResponse.processing_time,
+    };
   }
 
   /**
