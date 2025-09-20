@@ -82,6 +82,7 @@ export const useModel = (): UseModelReturn => {
 
     try {
       const results: BatchPredictionResult = await apiClient.predictBoth(audioFile);
+
       // Update classical model using the helper
       if (results.classical) {
         updateModelState('classical', {
