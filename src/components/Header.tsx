@@ -8,8 +8,8 @@ export const Header = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <img
-              src="/QuantumBaesslogo.png"
-              alt="QuantumBaess Logo"
+              src="/quantumbaeslogo.png"
+              alt="QuantumBaes Logo"
               className="w-8 h-8 rounded-lg object-cover"
             />
             <h1 className="text-2xl font-bold quantum-text-glow">
