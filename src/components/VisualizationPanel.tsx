@@ -28,8 +28,8 @@ const mockLossData = [
 ];
 
 const mockParamsData = [
-  { name: 'Classical Model', params: 1200 },
-  { name: 'Quantum Model', params: 420 },
+  { name: 'Classical', params: 1200 },
+  { name: 'Quantum', params: 420 },
 ];
 
 const CustomBarShape = ({ x, y, width, height, index }: { x: number; y: number; width: number; height: number; index: number }) => {
