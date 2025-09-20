@@ -26,7 +26,7 @@ const Index = () => {
         ...prev,
         confidence: Math.max(85, Math.min(95, prev.confidence + (Math.random() - 0.5) * 4)),
       }));
-      
+
       setQuantumData(prev => ({
         ...prev,
         confidence: Math.max(82, Math.min(92, prev.confidence + (Math.random() - 0.5) * 4)),
@@ -39,7 +39,7 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background circuit-grid">
       <Header />
-      
+
       <main className="container mx-auto px-6 py-6 space-y-6">
         {/* Control Panel */}
         <ControlPanel />
@@ -55,7 +55,7 @@ const Index = () => {
             prediction={classicalData.prediction}
             isRunning={classicalData.isRunning}
           />
-          
+
           <ModelPanel
             type="quantum"
             modelName="Variational Quantum Classifier"

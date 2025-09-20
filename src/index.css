@@ -7,56 +7,56 @@
 @layer base {
   :root {
     /* Quantum Dark Theme */
-    --background: 222 47% 4%;
+    --background: 0 0% 0%;
     --foreground: 200 100% 95%;
 
     /* Quantum Cards & Surfaces */
-    --card: 222 47% 6%;
+    --card: 0 0% 6%;
     --card-foreground: 200 100% 95%;
-    --card-quantum: 222 47% 8%;
+    --card-quantum: 0 0% 8%;
 
-    --popover: 222 47% 6%;
+    --popover: 0 0% 6%;
     --popover-foreground: 200 100% 95%;
 
-    /* Quantum Primary - Electric Cyan */
-    --primary: 195 100% 50%;
-    --primary-foreground: 222 47% 4%;
-    --primary-glow: 195 100% 60%;
+    /* Quantum Primary - Electric Orange */
+    --primary: 25 100% 60%;
+    --primary-foreground: 0 0% 4%;
+    --primary-glow: 25 100% 70%;
 
-    /* Quantum Secondary - Electric Purple */
-    --secondary: 262 83% 58%;
+    /* Quantum Secondary - Electric Amber */
+    --secondary: 45 100% 65%;
     --secondary-foreground: 200 100% 95%;
-    --secondary-glow: 262 83% 68%;
+    --secondary-glow: 45 100% 75%;
 
-    /* Quantum Accent - Electric Blue */
-    --accent: 217 100% 55%;
+    /* Quantum Accent - Electric Red-Orange */
+    --accent: 15 100% 60%;
     --accent-foreground: 200 100% 95%;
 
     /* Muted Quantum Tones */
-    --muted: 222 47% 10%;
+    --muted: 0 0% 10%;
     --muted-foreground: 200 20% 70%;
 
     /* Status Colors - Quantum Enhanced */
-    --success: 142 76% 50%;
-    --success-foreground: 222 47% 4%;
+    --success: 120 76% 50%;
+    --success-foreground: 0 0% 4%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 200 100% 95%;
 
     /* Quantum Borders & Inputs */
-    --border: 222 47% 15%;
-    --input: 222 47% 12%;
-    --ring: 195 100% 50%;
+    --border: 0 0% 15%;
+    --input: 0 0% 12%;
+    --ring: 25 100% 60%;
 
     /* Quantum Gradients */
-    --gradient-quantum: linear-gradient(135deg, hsl(195 100% 50%), hsl(262 83% 58%));
-    --gradient-neural: linear-gradient(90deg, hsl(195 100% 50%), hsl(217 100% 55%));
-    --gradient-circuit: linear-gradient(45deg, hsl(195 100% 50% / 0.1), hsl(262 83% 58% / 0.1));
+    --gradient-quantum: linear-gradient(135deg, hsl(25 100% 60%), hsl(45 100% 65%));
+    --gradient-neural: linear-gradient(90deg, hsl(25 100% 60%), hsl(15 100% 60%));
+    --gradient-circuit: linear-gradient(45deg, hsl(25 100% 60% / 0.1), hsl(45 100% 65% / 0.1));
 
     /* Quantum Shadows & Glows */
-    --shadow-quantum: 0 0 30px hsl(195 100% 50% / 0.3);
-    --shadow-neural: 0 0 20px hsl(262 83% 58% / 0.4);
-    --glow-primary: 0 0 20px hsl(195 100% 50% / 0.6);
-    --glow-secondary: 0 0 20px hsl(262 83% 58% / 0.6);
+    --shadow-quantum: 0 0 30px hsl(25 100% 60% / 0.3);
+    --shadow-neural: 0 0 20px hsl(45 100% 65% / 0.4);
+    --glow-primary: 0 0 20px hsl(25 100% 60% / 0.6);
+    --glow-secondary: 0 0 20px hsl(45 100% 65% / 0.6);
 
     --radius: 0.75rem;
 
