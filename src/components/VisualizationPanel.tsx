@@ -112,10 +112,10 @@ export const VisualizationPanel = memo(({ classicalParams, quantumParams }: Visu
             </div>
           </div>
 
-          <WaveformVisualizer
+          {/* <WaveformVisualizer
             isActive={isRecording || isProcessing}
             status={getStatus()}
-          />
+          /> */}
         </div>
       </Card>
 

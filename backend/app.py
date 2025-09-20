@@ -95,7 +95,7 @@ class ModelWrapper:
 
         try:
             with torch.no_grad():
-                outputs = self.model(input_tensor).squeeze()
+                outputs = self.model(audio_features).squeeze()
                 predicted_segments = (outputs > 0.5).int().cpu().numpy()
                 segment_labels = self.label_encoder.inverse_transform(predicted_segments)
 
