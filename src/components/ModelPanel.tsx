@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Play, RotateCcw, Activity } from "lucide-react";
-import { useState } from "react";
+import { useState, memo } from "react";
 
 interface ModelPanelProps {
   type: "classical" | "quantum";
@@ -16,7 +16,7 @@ interface ModelPanelProps {
   isMock?: boolean;
 }
 
-export const ModelPanel = ({
+export const ModelPanel = memo(({
   type,
   modelName,
   params,
@@ -145,4 +145,6 @@ export const ModelPanel = ({
       </div>
     </Card>
   );
-};
+});
+
+ModelPanel.displayName = 'ModelPanel';

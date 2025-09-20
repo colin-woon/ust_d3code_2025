@@ -1,7 +1,7 @@
 /**
  * React hook for managing model predictions
  */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { apiClient, PredictionResult, BatchPredictionResult } from '@/services/apiClient';
 
 export interface ModelState {
@@ -158,7 +158,7 @@ export const useModel = (): UseModelReturn => {
     setQuantumData(initialState);
   }, []);
 
-  return {
+  return useMemo(() => ({
     classicalData,
     quantumData,
     isBackendHealthy,
@@ -167,5 +167,14 @@ export const useModel = (): UseModelReturn => {
     runDemoPredict,
     checkBackendHealth,
     resetStates,
-  };
+  }), [
+    classicalData,
+    quantumData,
+    isBackendHealthy,
+    runSinglePrediction,
+    runBothPredictions,
+    runDemoPredict,
+    checkBackendHealth,
+    resetStates,
+  ]);
 };

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 
 export const Header = () => {
   return (
-    <header className="border-b border-border bg-card/50 backdrop-blur-sm">
+    <header className="border-b border-border bg-card/80" style={{ willChange: 'transform', transform: 'translateZ(0)' }}>
       <div className="container mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">

@@ -90,11 +90,11 @@ export default {
         "quantum-pulse": {
           "0%, 100%": {
             opacity: "1",
-            transform: "scale(1)",
+            transform: "scale3d(1, 1, 1)",
           },
           "50%": {
             opacity: "0.8",
-            transform: "scale(1.05)",
+            transform: "scale3d(1.05, 1.05, 1)",
           },
         },
         "circuit-flow": {

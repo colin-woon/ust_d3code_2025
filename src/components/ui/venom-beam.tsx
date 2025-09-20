@@ -22,6 +22,8 @@ const VenomBeam: React.FC<VenomBeamProps> = ({ children, className = "" }) => {
   const particlesRef = useRef<Particle[]>([]);
   const mouseRef = useRef({ x: 0, y: 0 });
   const isDarkRef = useRef(false);
+  const isScrollingRef = useRef(false);
+  const scrollTimeoutRef = useRef<NodeJS.Timeout>();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -59,7 +61,8 @@ const VenomBeam: React.FC<VenomBeamProps> = ({ children, className = "" }) => {
 
     const initParticles = () => {
       particlesRef.current = [];
-      for (let i = 0; i < 80; i++) {
+      // Reduced from 80 to 25 particles for better performance
+      for (let i = 0; i < 25; i++) {
         particlesRef.current.push({
           x: Math.random() * canvas.width,
           y: Math.random() * canvas.height,
@@ -84,7 +87,25 @@ const VenomBeam: React.FC<VenomBeamProps> = ({ children, className = "" }) => {
 
     canvas.addEventListener("mousemove", handleMouseMove);
 
+    // Add scroll throttling for performance
+    const handleScroll = () => {
+      isScrollingRef.current = true;
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+      scrollTimeoutRef.current = setTimeout(() => {
+        isScrollingRef.current = false;
+      }, 150);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
     const animate = () => {
+      // Skip expensive animations during scrolling
+      if (isScrollingRef.current) {
+        animationRef.current = requestAnimationFrame(animate);
+        return;
+      }
       // Force dark theme for venom beam background
       isDarkRef.current = true;
 
@@ -173,8 +194,10 @@ const VenomBeam: React.FC<VenomBeamProps> = ({ children, className = "" }) => {
 
     return () => {
       window.removeEventListener("resize", handleResize);
+      window.removeEventListener("scroll", handleScroll);
       canvas.removeEventListener("mousemove", handleMouseMove);
       if (resizeTimeout) clearTimeout(resizeTimeout);
+      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
       }
@@ -186,6 +209,7 @@ const VenomBeam: React.FC<VenomBeamProps> = ({ children, className = "" }) => {
       <canvas
         ref={canvasRef}
         className="absolute inset-0 w-full h-full bg-black"
+        style={{ willChange: 'transform', transform: 'translateZ(0)' }}
       />
 
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/10 to-black/30" />

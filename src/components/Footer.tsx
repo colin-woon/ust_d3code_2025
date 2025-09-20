@@ -3,7 +3,7 @@ import { Github, Users, Lock } from "lucide-react";
 
 export const Footer = () => {
   return (
-    <footer className="border-t border-border bg-card/30 backdrop-blur-sm">
+    <footer className="border-t border-border bg-card/80" style={{ willChange: 'transform', transform: 'translateZ(0)' }}>
       <div className="container mx-auto px-6 py-6">
         <div className="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0">
           <div className="flex items-center space-x-4 text-sm text-muted-foreground">

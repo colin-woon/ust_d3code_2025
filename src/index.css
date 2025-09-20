@@ -129,10 +129,12 @@
 @layer components {
   /* Quantum UI Components - Glass Effect */
   .quantum-panel {
-    @apply border border-border/30 rounded-lg p-6 relative overflow-hidden backdrop-blur-md;
+    @apply border border-border/30 rounded-lg p-6 relative overflow-hidden;
     background: linear-gradient(135deg, hsl(var(--card)), hsl(var(--card-quantum)));
     box-shadow: var(--shadow-quantum), 0 8px 32px rgba(0, 0, 0, 0.3);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    will-change: transform;
+    transform: translateZ(0);
   }
 
   .quantum-panel::before {
@@ -144,16 +146,21 @@
 
   /* Glass Card Effect */
   .glass-card {
-    @apply backdrop-blur-md border border-white/10 rounded-lg;
+    @apply border border-white/10 rounded-lg;
     background: rgba(0, 0, 0, 0.15);
     box-shadow:
       0 8px 32px rgba(0, 0, 0, 0.3),
       inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    will-change: transform;
+    transform: translateZ(0);
   }
 
   .neural-glow {
     @apply transition-all duration-300;
     box-shadow: var(--glow-primary);
+    /* Add GPU acceleration for smooth hover effects */
+    will-change: box-shadow;
+    transform: translateZ(0);
   }
 
   .neural-glow:hover {
@@ -163,12 +170,16 @@
   .confidence-bar {
     @apply rounded-full h-2 overflow-hidden;
     background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(4px);
+    will-change: transform;
+    transform: translateZ(0);
   }
 
   .confidence-fill {
     @apply h-full rounded-full transition-all duration-500 ease-out;
     background: var(--gradient-neural);
+    /* Add GPU acceleration for smooth width transitions */
+    will-change: width;
+    transform: translateZ(0);
   }
 
   .quantum-border {
@@ -185,5 +196,25 @@
 
   .quantum-text-glow {
     text-shadow: 0 0 10px hsl(var(--primary) / 0.6);
+  }
+
+  /* Performance optimized animation class */
+  .animate-optimized {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+  }
+
+  /* Reduce motion for users who prefer it */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-quantum-pulse,
+    .animate-spin,
+    .animate-pulse {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
   }
 }
