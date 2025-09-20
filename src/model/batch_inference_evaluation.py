@@ -37,6 +37,10 @@ from sklearn.metrics import (
 import warnings
 warnings.filterwarnings('ignore')
 
+# Ensure core modules are importable (match training environment)
+sys.path.insert(0, str(Path(__file__).parent / "core"))
+from core.data.features import AudioFeatureExtractor
+
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(message)s')
 logger = logging.getLogger(__name__)
@@ -165,103 +169,44 @@ class MockQuantumCNN(nn.Module):
         return output
 
 
-class EnhancedAudioFeatureExtractor:
-    """Enhanced audio feature extractor with robust error handling"""
-    
+class TrainingCompatibleFeatureExtractor:
+    """Feature extractor aligned with training pipeline (16x16 at 16kHz)."""
+
     def __init__(self, config: Dict[str, Any] = None):
-        self.config = config or {
-            'sample_rate': 22050,
-            'n_mfcc': 13,
+        # Match training defaults from core.data.features.DEFAULT_FEATURE_CONFIG
+        self.cfg = config or {
+            'sample_rate': 16000,
+            'n_mfcc': 40,
             'n_fft': 2048,
             'hop_length': 512,
-            'max_length': 500,
-            'min_duration': 0.5,  # Minimum audio duration in seconds
-            'max_duration': 30.0   # Maximum audio duration to process
+            'max_length': 400,
+            'extract_spectral': True,
+            'extract_chroma': True,
+            'extract_contrast': True,
+            'extract_rms': True,
         }
-    
+        self.extractor = AudioFeatureExtractor(self.cfg)
+
     def extract_cnn_features(self, audio_path: str) -> np.ndarray:
-        """
-        Extract CNN-compatible features from audio file with enhanced error handling.
-        
-        Returns 8x8 feature matrix for compatibility with trained models.
-        """
         try:
-            # Load audio with duration limits
-            audio, sr = librosa.load(
-                audio_path, 
-                sr=self.config['sample_rate'],
-                duration=self.config['max_duration']
-            )
-            
-            # Check minimum duration
-            if len(audio) / sr < self.config['min_duration']:
-                logger.warning(f"⚠️ Audio too short ({len(audio)/sr:.2f}s): {Path(audio_path).name}")
-                # Pad or repeat audio to meet minimum duration
-                min_samples = int(self.config['min_duration'] * sr)
-                if len(audio) < min_samples:
-                    # Repeat audio to meet minimum length
-                    repeats = int(np.ceil(min_samples / len(audio)))
-                    audio = np.tile(audio, repeats)[:min_samples]
-            
-            # Normalize audio
-            if np.max(np.abs(audio)) > 0:
-                audio = audio / np.max(np.abs(audio))
-            
-            # Extract MFCC features with error handling
-            try:
-                mfccs = librosa.feature.mfcc(
-                    y=audio,
-                    sr=sr,
-                    n_mfcc=self.config['n_mfcc'],
-                    n_fft=self.config['n_fft'],
-                    hop_length=self.config['hop_length']
-                )
-            except Exception as mfcc_error:
-                logger.warning(f"⚠️ MFCC extraction failed for {Path(audio_path).name}: {mfcc_error}")
-                # Create basic spectral features as fallback
-                stft = librosa.stft(audio, n_fft=self.config['n_fft'], hop_length=self.config['hop_length'])
-                mfccs = np.abs(stft)[:self.config['n_mfcc'], :]
-            
-            # Handle empty or invalid features
-            if mfccs.size == 0 or np.all(mfccs == 0):
-                logger.warning(f"⚠️ Empty features for {Path(audio_path).name}")
-                return np.random.randn(8, 8) * 0.1  # Small random features
-            
-            # Truncate or pad to fixed length
-            max_frames = self.config['max_length']
-            if mfccs.shape[1] > max_frames:
-                mfccs = mfccs[:, :max_frames]
-            else:
-                pad_width = max_frames - mfccs.shape[1]
-                mfccs = np.pad(mfccs, ((0, 0), (0, pad_width)), mode='constant')
-            
-            # Flatten and normalize
-            features = mfccs.flatten()
-            
-            # Robust normalization
-            feature_std = features.std()
-            if feature_std > 1e-8:
-                features = (features - features.mean()) / feature_std
-            else:
-                # If std is too small, just center the data
-                features = features - features.mean()
-            
-            # Handle inf or nan values
-            features = np.nan_to_num(features, nan=0.0, posinf=1.0, neginf=-1.0)
-            
-            # Resize to 8x8 for CNN compatibility (64 features total)
-            if len(features) >= 64:
-                features = features[:64]
-            else:
-                features = np.pad(features, (0, 64 - len(features)), mode='constant')
-            
-            # Reshape to 8x8 matrix
-            return features.reshape(8, 8)
-            
+            # Load audio (limit to 30s, 16kHz to match training)
+            audio, sr = librosa.load(audio_path, sr=self.cfg['sample_rate'], duration=30.0)
+            if audio.size == 0:
+                return np.zeros((16, 16), dtype=np.float32)
+
+            # Normalize amplitude as in training
+            max_abs = np.max(np.abs(audio))
+            if max_abs > 0:
+                audio = audio / max_abs
+
+            # Use training extractor to produce 16x16 features
+            features_16x16 = self.extractor.extract_cnn_features(audio, sr)
+            # Safety: replace NaN/inf
+            features_16x16 = np.nan_to_num(features_16x16, nan=0.0, posinf=0.0, neginf=0.0)
+            return features_16x16.astype(np.float32)
         except Exception as e:
             logger.warning(f"⚠️ Error extracting features from {Path(audio_path).name}: {e}")
-            # Return small random features as fallback
-            return np.random.randn(8, 8) * 0.1
+            return np.zeros((16, 16), dtype=np.float32)
 
 
 class AdvancedModelLoader:
@@ -433,7 +378,8 @@ class BatchEvaluator:
         self.model = model
         self.model_config = model_config
         self.device = device
-        self.feature_extractor = EnhancedAudioFeatureExtractor()
+        # Use training-aligned feature extractor
+        self.feature_extractor = TrainingCompatibleFeatureExtractor()
         self.results = {
             'predictions': [],
             'ground_truth': [],
@@ -454,20 +400,20 @@ class BatchEvaluator:
         
         test_files = []
         
-        # Collect fake samples
+        # Collect fake samples (FAKE=0 to match training LabelEncoder order)
         if fake_dir.exists():
             fake_files = list(fake_dir.glob("*.wav"))
             if len(fake_files) > max_samples // 2:
                 fake_files = fake_files[:max_samples // 2]
-            test_files.extend([(f, 1, 'FAKE') for f in fake_files])
+            test_files.extend([(f, 0, 'FAKE') for f in fake_files])
             logger.info(f"   📁 Found {len(fake_files)} fake samples")
         
-        # Collect real samples
+        # Collect real samples (REAL=1)
         if real_dir.exists():
             real_files = list(real_dir.glob("*.wav"))
             if len(real_files) > max_samples // 2:
                 real_files = real_files[:max_samples // 2]
-            test_files.extend([(f, 0, 'REAL') for f in real_files])
+            test_files.extend([(f, 1, 'REAL') for f in real_files])
             logger.info(f"   📁 Found {len(real_files)} real samples")
         
         if not test_files:
@@ -556,10 +502,12 @@ class BatchEvaluator:
         # ROC AUC (if probabilities available)
         try:
             if y_prob.shape[1] >= 2:
-                auc_score = roc_auc_score(y_true, y_prob[:, 1])
+                # Compute AUC with FAKE as positive class (align with label 0)
+                y_true_fake = 1 - y_true  # FAKE=1, REAL=0 for roc_auc
+                auc_score = roc_auc_score(y_true_fake, y_prob[:, 0])
             else:
                 auc_score = None
-        except:
+        except Exception:
             auc_score = None
         
         # Processing time statistics
@@ -579,13 +527,13 @@ class BatchEvaluator:
                 'avg_processing_time': avg_processing_time
             },
             'per_class_metrics': {
-                'REAL': {
+                'FAKE': {
                     'precision': precision_per_class[0] if len(precision_per_class) > 0 else 0,
                     'recall': recall_per_class[0] if len(recall_per_class) > 0 else 0,
                     'f1_score': f1_per_class[0] if len(f1_per_class) > 0 else 0,
                     'support': support[0] if len(support) > 0 else 0
                 },
-                'FAKE': {
+                'REAL': {
                     'precision': precision_per_class[1] if len(precision_per_class) > 1 else 0,
                     'recall': recall_per_class[1] if len(recall_per_class) > 1 else 0,
                     'f1_score': f1_per_class[1] if len(f1_per_class) > 1 else 0,
@@ -594,7 +542,7 @@ class BatchEvaluator:
             },
             'confusion_matrix': {
                 'matrix': cm.tolist(),
-                'labels': ['REAL', 'FAKE']
+                'labels': ['FAKE', 'REAL']
             },
             'detailed_results': {
                 'files': self.results['files'],
@@ -641,10 +589,16 @@ def print_evaluation_results(metrics: Dict[str, Any]):
     
     logger.info(f"\n🧮 Confusion Matrix:")
     cm = metrics['confusion_matrix']
-    logger.info(f"             Predicted")
-    logger.info(f"           REAL  FAKE")
-    logger.info(f"   REAL    {cm['matrix'][0][0]:4d}  {cm['matrix'][0][1]:4d}")
-    logger.info(f"   FAKE    {cm['matrix'][1][0]:4d}  {cm['matrix'][1][1]:4d}")
+    labels = cm.get('labels', ['FAKE', 'REAL'])
+    matrix = cm['matrix']
+    # Rows: true labels in order of labels; Columns: predicted labels in same order
+    header = f"           {labels[0]:>5} {labels[1]:>5}"
+    row0 = f"   {labels[0]:<5}  {matrix[0][0]:4d}  {matrix[0][1]:4d}"
+    row1 = f"   {labels[1]:<5}  {matrix[1][0]:4d}  {matrix[1][1]:4d}"
+    logger.info("             Predicted")
+    logger.info(header)
+    logger.info(row0)
+    logger.info(row1)
     
     # Performance assessment
     logger.info(f"\n🚀 Performance Assessment:")
