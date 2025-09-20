@@ -7,9 +7,13 @@ export const Header = () => {
       <div className="container mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-secondary animate-quantum-pulse" />
+            <img
+              src="/QuantumBaesslogo.png"
+              alt="QuantumBaess Logo"
+              className="w-8 h-8 rounded-lg object-cover"
+            />
             <h1 className="text-2xl font-bold quantum-text-glow">
-              QuantumBae
+              QuantumBaes
             </h1>
             {/* <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
               v0.1-hackathon

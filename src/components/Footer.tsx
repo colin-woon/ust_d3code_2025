@@ -28,7 +28,7 @@ export const Footer = () => {
 
         <div className="mt-4 pt-4 border-t border-border text-center">
           <p className="text-sm text-muted-foreground">
-            <span className="font-semibold text-primary">QuantumBae:</span> Lighter, Smarter Models with Quantum Training
+            <span className="font-semibold text-primary">QuantumBaes:</span> Lighter, Smarter Models with Quantum Training
           </p>
           <p className="text-xs text-muted-foreground mt-1">
             Demonstrating quantum advantage in model compression for real-time deepfake detection
