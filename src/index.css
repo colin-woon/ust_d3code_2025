@@ -10,12 +10,12 @@
     --background: 0 0% 0%;
     --foreground: 200 100% 95%;
 
-    /* Quantum Cards & Surfaces */
-    --card: 0 0% 6%;
+    /* Quantum Cards & Surfaces - Glass Effect */
+    --card: 0 0% 6% / 0.15;
     --card-foreground: 200 100% 95%;
-    --card-quantum: 0 0% 8%;
+    --card-quantum: 0 0% 8% / 0.2;
 
-    --popover: 0 0% 6%;
+    --popover: 0 0% 6% / 0.2;
     --popover-foreground: 200 100% 95%;
 
     /* Quantum Primary - Electric Orange */
@@ -33,7 +33,7 @@
     --accent-foreground: 200 100% 95%;
 
     /* Muted Quantum Tones */
-    --muted: 0 0% 10%;
+    --muted: 0 0% 10% / 0.3;
     --muted-foreground: 200 20% 70%;
 
     /* Status Colors - Quantum Enhanced */
@@ -127,11 +127,12 @@
 }
 
 @layer components {
-  /* Quantum UI Components */
+  /* Quantum UI Components - Glass Effect */
   .quantum-panel {
-    @apply bg-card border border-border rounded-lg p-6 relative overflow-hidden;
+    @apply border border-border/30 rounded-lg p-6 relative overflow-hidden backdrop-blur-md;
     background: linear-gradient(135deg, hsl(var(--card)), hsl(var(--card-quantum)));
-    box-shadow: var(--shadow-quantum);
+    box-shadow: var(--shadow-quantum), 0 8px 32px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
   }
 
   .quantum-panel::before {
@@ -139,6 +140,15 @@
     @apply absolute inset-0 opacity-5;
     background: var(--gradient-circuit);
     pointer-events: none;
+  }
+
+  /* Glass Card Effect */
+  .glass-card {
+    @apply backdrop-blur-md border border-white/10 rounded-lg;
+    background: rgba(0, 0, 0, 0.15);
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
 
   .neural-glow {
@@ -151,7 +161,9 @@
   }
 
   .confidence-bar {
-    @apply bg-muted rounded-full h-2 overflow-hidden;
+    @apply rounded-full h-2 overflow-hidden;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(4px);
   }
 
   .confidence-fill {

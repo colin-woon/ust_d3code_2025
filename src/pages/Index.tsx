@@ -32,7 +32,7 @@ const Index = () => {
           <main className="container mx-auto px-6 py-6 space-y-6">
             {/* Backend Status Indicator */}
             {!isBackendHealthy && (
-              <div className="bg-destructive/20 border border-destructive/30 rounded-lg p-4 text-center">
+              <div className="glass-card border-destructive/30 p-4 text-center">
                 <p className="text-destructive font-medium">
                   ⚠️ Backend API not available - using demo mode
                 </p>
