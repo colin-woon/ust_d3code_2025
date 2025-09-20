@@ -59,6 +59,18 @@ export interface HealthResponse {
   };
 }
 
+export interface TrainingHistory {
+  train_loss: number[];
+  train_acc: number[];
+  val_loss: number[];
+  val_acc: number[];
+}
+
+export interface TrainingHistoryResponse {
+  classical?: TrainingHistory;
+  quantum?: TrainingHistory;
+}
+
 class ApiClient {
   private baseUrl: string;
 
@@ -72,8 +84,8 @@ class ApiClient {
   private transformPredictionResult(backendResult: BackendPredictionResult): PredictionResult {
     // Convert confidence object to single number
     // For fake audio, use fake_percentage; for real audio, use real_percentage
-    const confidence = backendResult.prediction === 'Fake' 
-      ? backendResult.confidence.fake_percentage 
+    const confidence = backendResult.prediction === 'Fake'
+      ? backendResult.confidence.fake_percentage
       : backendResult.confidence.real_percentage;
 
     return {
@@ -106,6 +118,17 @@ class ApiClient {
     const response = await fetch(`${this.baseUrl}/models`);
     if (!response.ok) {
       throw new Error(`Failed to fetch models: ${response.statusText}`);
+    }
+    return response.json();
+  }
+
+  /**
+   * Get training history for both models
+   */
+  async getTrainingHistory(): Promise<TrainingHistoryResponse> {
+    const response = await fetch(`${this.baseUrl}/training-history`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch training history: ${response.statusText}`);
     }
     return response.json();
   }
@@ -149,7 +172,7 @@ class ApiClient {
     }
 
     const backendResponse = await response.json();
-    
+
     return {
       classical: this.transformPredictionResult(backendResponse.classical),
       quantum: this.transformPredictionResult(backendResponse.quantum),

@@ -331,7 +331,8 @@ def main():
     results = {
         'accuracy': accuracy,
         'parameters': params,
-        'model_path': HYBRID_MODEL_PATH
+        'model_path': HYBRID_MODEL_PATH,
+        'history': history
     }
     with open(os.path.join(RESULTS_DIR, 'quantum_hybrid.json'), 'w') as f:
         json.dump(results, f)

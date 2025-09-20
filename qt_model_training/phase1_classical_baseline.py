@@ -293,13 +293,14 @@ def main():
     results = {
         'accuracy': accuracy,
         'parameters': params,
-        'model_path': MODEL_PATH
+        'model_path': MODEL_PATH,
+        'history': history
     }
     import json
     with open(os.path.join(RESULTS_DIR, 'classical_baseline.json'), 'w') as f:
         json.dump(results, f)
 
-    print("✅ Done! Ready for quantum hybrid comparison.")
+    print("✅ Done! Ready for Phase 2.")
 
 if __name__ == "__main__":
     main()

@@ -22,6 +22,7 @@ import traceback
 import pandas as pd
 from core.model_def import HybridModel, ClassicalCNN # Add this
 import joblib # Add this
+import json # Add this
 
 # Load configuration
 def load_config():
@@ -328,6 +329,41 @@ def list_models():
             'exists': os.path.exists(model_wrapper.model_path)
         }
     return jsonify(model_info)
+
+@app.route('/training-history')
+def training_history():
+    """Load training history from result files."""
+    try:
+        # Define paths to the results files
+        # Note: In production, these paths should be managed more robustly
+        classical_path = 'results/classical_baseline.json'
+        quantum_path = 'results/quantum_hybrid.json'
+
+        history_data = {}
+
+        # Load classical history
+        if os.path.exists(classical_path):
+            with open(classical_path, 'r') as f:
+                classical_results = json.load(f)
+                if 'history' in classical_results:
+                    history_data['classical'] = classical_results['history']
+
+        # Load quantum history
+        if os.path.exists(quantum_path):
+            with open(quantum_path, 'r') as f:
+                quantum_results = json.load(f)
+                if 'history' in quantum_results:
+                    history_data['quantum'] = quantum_results['history']
+
+        if not history_data:
+            return jsonify({'error': 'Training history not found. Please re-run training scripts.'}), 404
+
+        return jsonify(history_data)
+
+    except Exception as e:
+        print(f"Error loading training history: {str(e)}")
+        traceback.print_exc()
+        return jsonify({'error': 'Internal server error while loading history'}), 500
 
 if __name__ == '__main__':
     # Create models directory if it doesn't exist

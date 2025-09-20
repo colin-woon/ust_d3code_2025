@@ -3,35 +3,9 @@ import { Button } from "@/components/ui/button";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { Volume2, FileText, BarChart3 } from "lucide-react";
 import { BarChart, Bar, Cell, XAxis as RechartsXAxis, YAxis as RechartsYAxis, CartesianGrid as RechartsCartesianGrid, Tooltip as RechartsTooltip, Legend as RechartsLegend } from "recharts";
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, useEffect } from "react";
 import WaveformVisualizer from "./WaveformVisualizer";
-
-const mockTrainingData = [
-  { epoch: 1, classical: 0.45, quantum: 0.52 },
-  { epoch: 2, classical: 0.62, quantum: 0.68 },
-  { epoch: 3, classical: 0.74, quantum: 0.78 },
-  { epoch: 4, classical: 0.83, quantum: 0.85 },
-  { epoch: 5, classical: 0.88, quantum: 0.87 },
-  { epoch: 6, classical: 0.91, quantum: 0.89 },
-  { epoch: 7, classical: 0.92, quantum: 0.90 },
-  { epoch: 8, classical: 0.93, quantum: 0.91 },
-];
-
-const mockLossData = [
-  { epoch: 1, classical: 0.82, quantum: 0.78 },
-  { epoch: 2, classical: 0.65, quantum: 0.58 },
-  { epoch: 3, classical: 0.48, quantum: 0.42 },
-  { epoch: 4, classical: 0.35, quantum: 0.31 },
-  { epoch: 5, classical: 0.26, quantum: 0.24 },
-  { epoch: 6, classical: 0.19, quantum: 0.18 },
-  { epoch: 7, classical: 0.15, quantum: 0.14 },
-  { epoch: 8, classical: 0.12, quantum: 0.11 },
-];
-
-const mockParamsData = [
-  { name: 'Classical', params: 1200 },
-  { name: 'Quantum', params: 420 },
-];
+import { apiClient, TrainingHistoryResponse } from "@/services/apiClient";
 
 const CustomBarShape = ({ x, y, width, height, index }: { x: number; y: number; width: number; height: number; index: number }) => {
   return (
@@ -52,6 +26,40 @@ interface VisualizationPanelProps {
 }
 
 export const VisualizationPanel = memo(({ classicalParams, quantumParams }: VisualizationPanelProps) => {
+  const [trainingData, setTrainingData] = useState<any[]>([]);
+  const [lossData, setLossData] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchHistory = async () => {
+      try {
+        const history = await apiClient.getTrainingHistory();
+        const formattedAccuracy = formatHistoryData(history, 'val_acc');
+        const formattedLoss = formatHistoryData(history, 'val_loss');
+        setTrainingData(formattedAccuracy);
+        setLossData(formattedLoss);
+      } catch (error) {
+        console.error("Could not fetch training history:", error);
+      }
+    };
+    fetchHistory();
+  }, []);
+
+  const formatHistoryData = (history: TrainingHistoryResponse, key: 'val_acc' | 'val_loss') => {
+    const classicalHistory = history.classical?.[key] || [];
+    const quantumHistory = history.quantum?.[key] || [];
+    const maxLength = Math.max(classicalHistory.length, quantumHistory.length);
+
+    const formatted = [];
+    for (let i = 0; i < maxLength; i++) {
+      formatted.push({
+        epoch: i + 1,
+        classical: classicalHistory[i] ?? null,
+        quantum: quantumHistory[i] ?? null,
+      });
+    }
+    return formatted;
+  };
+
   // Audio state for waveform visualizer
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -80,7 +88,7 @@ export const VisualizationPanel = memo(({ classicalParams, quantumParams }: Visu
   return (
     <div className="space-y-4">
       {/* Waveform Visualization */}
-      <Card className="quantum-panel">
+      {/* <Card className="quantum-panel">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold flex items-center">
@@ -112,12 +120,12 @@ export const VisualizationPanel = memo(({ classicalParams, quantumParams }: Visu
             </div>
           </div>
 
-          {/* <WaveformVisualizer
+          <WaveformVisualizer
             isActive={isRecording || isProcessing}
             status={getStatus()}
-          /> */}
+          />
         </div>
-      </Card>
+      </Card> */}
 
       {/* Training Charts */}
       <div className="grid lg:grid-cols-3 gap-4">
@@ -126,7 +134,7 @@ export const VisualizationPanel = memo(({ classicalParams, quantumParams }: Visu
             <h4 className="font-semibold">Accuracy vs Epochs</h4>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%" debounce={200}>
-                <LineChart data={mockTrainingData}>
+                <LineChart data={trainingData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="epoch" stroke="hsl(var(--muted-foreground))" />
                   <YAxis stroke="hsl(var(--muted-foreground))" />
@@ -170,7 +178,7 @@ export const VisualizationPanel = memo(({ classicalParams, quantumParams }: Visu
             <h4 className="font-semibold">Loss vs Epochs</h4>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%" debounce={200}>
-                <LineChart data={mockLossData}>
+                <LineChart data={lossData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="epoch" stroke="hsl(var(--muted-foreground))" />
                   <YAxis stroke="hsl(var(--muted-foreground))" />
