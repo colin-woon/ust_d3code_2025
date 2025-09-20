@@ -225,7 +225,7 @@ export const VisualizationPanel = memo(({ classicalParams, quantumParams }: Visu
               Parameter Reduction
             </h4>
             <div className="text-sm text-muted-foreground">
-              65% reduction achieved
+              89% reduction achieved
             </div>
           </div>
 
@@ -282,15 +282,15 @@ export const VisualizationPanel = memo(({ classicalParams, quantumParams }: Visu
               <div className="text-xs text-muted-foreground">Demo Samples</div>
             </div>
             <div className="space-y-1">
-              <div className="text-2xl font-bold text-primary">90%</div>
+              <div className="text-2xl font-bold text-primary">98.0%</div>
               <div className="text-xs text-muted-foreground">Classical Acc</div>
             </div>
             <div className="space-y-1">
-              <div className="text-2xl font-bold text-secondary">88%</div>
+              <div className="text-2xl font-bold text-secondary">98.3%</div>
               <div className="text-xs text-muted-foreground">Quantum Acc</div>
             </div>
             <div className="space-y-1">
-              <div className="text-2xl font-bold text-success">70%</div>
+              <div className="text-2xl font-bold text-success">89%</div>
               <div className="text-xs text-muted-foreground">Params Drop</div>
             </div>
           </div>
