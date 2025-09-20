@@ -17,10 +17,18 @@ export interface ModelState {
   size?: string;
 }
 
+export interface TimingInfo {
+  total_time: number;
+  preprocessing_time: number;
+  inference_time: number;
+  overhead_time: number;
+}
+
 export interface UseModelReturn {
   classicalData: ModelState;
   quantumData: ModelState;
   isBackendHealthy: boolean;
+  timingInfo?: TimingInfo;
   runSinglePrediction: (modelType: 'classical' | 'quantum') => Promise<void>;
   runBothPredictions: (audioFile: File) => Promise<void>;
   runDemoPredict: () => Promise<void>;
@@ -39,6 +47,7 @@ export const useModel = (): UseModelReturn => {
   const [quantumData, setQuantumData] = useState<ModelState>(initialState);
   const [isBackendHealthy, setIsBackendHealthy] = useState(false);
   const [currentAudioFile, setCurrentAudioFile] = useState<File | null>(null);
+  const [timingInfo, setTimingInfo] = useState<TimingInfo | undefined>();
 
   const updateModelState = useCallback((
     modelType: 'classical' | 'quantum',
@@ -82,6 +91,10 @@ export const useModel = (): UseModelReturn => {
 
     try {
       const results: BatchPredictionResult = await apiClient.predictBoth(audioFile);
+      
+      // Store timing information
+      setTimingInfo(results.timing);
+      
       // Update classical model using the helper
       if (results.classical) {
         updateModelState('classical', {
@@ -109,6 +122,8 @@ export const useModel = (): UseModelReturn => {
     } catch (error) {
 		console.error('Batch prediction error:', error);
 		const errorMessage = error instanceof Error ? error.message : 'Prediction failed';
+		// Clear timing info on error
+		setTimingInfo(undefined);
 		// Use the helper to set error state
 		updateModelState('classical', { isRunning: false, prediction: 'READY', error: errorMessage });
 		updateModelState('quantum', { isRunning: false, prediction: 'READY', error: errorMessage });
@@ -156,12 +171,14 @@ export const useModel = (): UseModelReturn => {
   const resetStates = useCallback(() => {
     setClassicalData(initialState);
     setQuantumData(initialState);
+    setTimingInfo(undefined);
   }, []);
 
   return useMemo(() => ({
     classicalData,
     quantumData,
     isBackendHealthy,
+    timingInfo,
     runSinglePrediction,
     runBothPredictions,
     runDemoPredict,
@@ -171,6 +188,7 @@ export const useModel = (): UseModelReturn => {
     classicalData,
     quantumData,
     isBackendHealthy,
+    timingInfo,
     runSinglePrediction,
     runBothPredictions,
     runDemoPredict,

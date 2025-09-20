@@ -13,6 +13,7 @@ const Index = () => {
     classicalData,
     quantumData,
     isBackendHealthy,
+    timingInfo,
     runBothPredictions,
     runSinglePrediction,
     runDemoPredict,
@@ -80,6 +81,33 @@ const Index = () => {
                 onRun={() => runSinglePrediction('quantum')}
               />
             </div>
+
+            {/* Timing Information Panel */}
+            {timingInfo && (
+              <div className="glass-card p-6">
+                <h3 className="text-lg font-semibold mb-4 flex items-center">
+                  ⏱️ Performance Metrics
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="text-center space-y-1">
+                    <div className="text-2xl font-bold text-primary">{timingInfo.total_time}ms</div>
+                    <div className="text-xs text-muted-foreground">Total Time</div>
+                  </div>
+                  <div className="text-center space-y-1">
+                    <div className="text-2xl font-bold text-secondary">{timingInfo.preprocessing_time}ms</div>
+                    <div className="text-xs text-muted-foreground">Preprocessing</div>
+                  </div>
+                  <div className="text-center space-y-1">
+                    <div className="text-2xl font-bold text-success">{timingInfo.inference_time}ms</div>
+                    <div className="text-xs text-muted-foreground">Inference</div>
+                  </div>
+                  <div className="text-center space-y-1">
+                    <div className="text-2xl font-bold text-muted-foreground">{timingInfo.overhead_time}ms</div>
+                    <div className="text-xs text-muted-foreground">Overhead</div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Central Visualization */}
             <VisualizationPanel

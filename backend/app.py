@@ -259,7 +259,7 @@ def predict(model_type):
 @app.route('/predict/both', methods=['POST'])
 def predict_both():
     """Run both classical and quantum models on the same audio"""
-    start_time = time.time()
+    overall_start_time = time.time()
 
     try:
         if 'audio' not in request.files:
@@ -274,6 +274,8 @@ def predict_both():
         temp_path = f'/tmp/{filename}'
         audio_file.save(temp_path)
 
+        preprocessing_start_time = time.time()
+
         # Preprocess audio once using the scaler from the first available loaded model
         # (Since both models use the same scaler, we can pick either)
         primary_model_type = 'quantum' if 'quantum' in models else 'classical'
@@ -287,8 +289,12 @@ def predict_both():
             os.remove(temp_path)
             return jsonify({'error': 'Failed to process audio file'}), 400
 
+        preprocessing_time = round((time.time() - preprocessing_start_time) * 1000)
+
         # Run both models on the single preprocessed tensor
-        results = {}
+        model_results = {}
+        total_inference_time = 0
+        
         for model_type in ['classical', 'quantum']:
             if model_type in models:
                 model_start_time = time.time()
@@ -296,21 +302,49 @@ def predict_both():
                 
                 # Skip if model is not loaded
                 if not model_wrapper.is_loaded: 
-                    # Optionally add a placeholder if needed
-                    # results[model_type] = {'prediction': 'Not Loaded', 'mock': True}
+                    model_results[model_type] = {
+                        'prediction': 'Model not loaded',
+                        'confidence': {'fake_percentage': 0, 'real_percentage': 0},
+                        'processing_time': 0,
+                        'model_name': config['models'][model_type]['name'],
+                        'status': 'not_loaded',
+                        'mock': True
+                    }
                     continue
 
                 result = model_wrapper.predict(audio_tensor)
                 
                 # Calculate and add individual processing time
                 model_processing_time = round((time.time() - model_start_time) * 1000)
+                total_inference_time += model_processing_time
+                
                 result['processing_time'] = model_processing_time
                 result['model_name'] = config['models'][model_type]['name']
-                results[model_type] = result
+                result['status'] = 'completed'
+                model_results[model_type] = result
+
+        # Calculate total processing time
+        total_processing_time = round((time.time() - overall_start_time) * 1000)
+
+        # Enhanced response structure with comprehensive timing
+        response = {
+            'models': model_results,
+            'timing': {
+                'total_time': total_processing_time,
+                'preprocessing_time': preprocessing_time,
+                'inference_time': total_inference_time,
+                'overhead_time': total_processing_time - preprocessing_time - total_inference_time
+            },
+            'metadata': {
+                'filename': filename,
+                'models_run': len([k for k, v in model_results.items() if v.get('status') == 'completed']),
+                'timestamp': int(time.time())
+            }
+        }
 
         # Cleanup temp file
         os.remove(temp_path)
-        return jsonify(results)
+        return jsonify(response)
 
     except Exception as e:
         print(f"Error in batch prediction: {str(e)}")

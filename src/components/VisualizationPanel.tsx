@@ -282,25 +282,16 @@ export const VisualizationPanel = memo(({ classicalParams, quantumParams }: Visu
               <div className="text-xs text-muted-foreground">Demo Samples</div>
             </div>
             <div className="space-y-1">
-              <div className="text-2xl font-bold text-primary">90%</div>
+              <div className="text-2xl font-bold text-primary">98.03%</div>
               <div className="text-xs text-muted-foreground">Classical Acc</div>
             </div>
             <div className="space-y-1">
-              <div className="text-2xl font-bold text-secondary">88%</div>
+              <div className="text-2xl font-bold text-secondary">98.33%</div>
               <div className="text-xs text-muted-foreground">Quantum Acc</div>
             </div>
             <div className="space-y-1">
-              <div className="text-2xl font-bold text-success">70%</div>
+              <div className="text-2xl font-bold text-success">87%</div>
               <div className="text-xs text-muted-foreground">Params Drop</div>
-            </div>
-          </div>
-
-          <div className="border-t border-border pt-4">
-            <div className="bg-muted/30 rounded p-3 font-mono text-sm">
-              <div className="text-accent font-semibold">[12:01:03]</div>
-              <div className="text-muted-foreground">
-                Upload: A.wav → Classical: Real(92%) | Quantum: Real(89%)
-              </div>
             </div>
           </div>
         </div>

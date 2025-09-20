@@ -33,9 +33,19 @@ export interface PredictionResult {
 }
 
 export interface BatchPredictionResult {
-  classical: PredictionResult;
-  quantum: PredictionResult;
-  processing_time: number;
+  classical?: PredictionResult;
+  quantum?: PredictionResult;
+  timing: {
+    total_time: number;
+    preprocessing_time: number;
+    inference_time: number;
+    overhead_time: number;
+  };
+  metadata: {
+    filename: string;
+    models_run: number;
+    timestamp: number;
+  };
 }
 
 export interface ModelInfo {
@@ -173,11 +183,22 @@ class ApiClient {
 
     const backendResponse = await response.json();
 
-    return {
-      classical: this.transformPredictionResult(backendResponse.classical),
-      quantum: this.transformPredictionResult(backendResponse.quantum),
-      processing_time: backendResponse.processing_time,
+    // Handle the new response structure
+    const result: BatchPredictionResult = {
+      timing: backendResponse.timing,
+      metadata: backendResponse.metadata,
     };
+
+    // Transform model results if they exist
+    if (backendResponse.models?.classical) {
+      result.classical = this.transformPredictionResult(backendResponse.models.classical);
+    }
+
+    if (backendResponse.models?.quantum) {
+      result.quantum = this.transformPredictionResult(backendResponse.models.quantum);
+    }
+
+    return result;
   }
 
   /**
