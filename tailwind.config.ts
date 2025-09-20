@@ -64,6 +64,21 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        // Quantum-themed colors for animations
+        quantum: {
+          DEFAULT: "hsl(var(--primary))", // Electric Orange
+          glow: "hsl(var(--primary-glow))",
+        },
+        cyber: {
+          DEFAULT: "hsl(var(--secondary))", // Electric Amber
+          glow: "hsl(var(--secondary-glow))",
+        },
+        neural: {
+          DEFAULT: "hsl(var(--accent))", // Electric Red-Orange
+        },
+        auth: {
+          DEFAULT: "hsl(var(--success))", // Green for authenticated states
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -113,6 +128,16 @@ export default {
             boxShadow: "0 0 30px hsl(var(--primary) / 0.6)",
           },
         },
+        "waveform": {
+          "0%, 100%": {
+            transform: "scaleY(0.3)",
+            opacity: "0.7",
+          },
+          "50%": {
+            transform: "scaleY(1)",
+            opacity: "1",
+          },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -120,6 +145,7 @@ export default {
         "quantum-pulse": "quantum-pulse 2s ease-in-out infinite",
         "circuit-flow": "circuit-flow 10s linear infinite",
         "neural-glow": "neural-glow 3s ease-in-out infinite",
+        "waveform": "waveform 1.5s ease-in-out infinite",
       },
     },
   },
