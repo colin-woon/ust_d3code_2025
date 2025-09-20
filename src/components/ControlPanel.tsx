@@ -79,7 +79,7 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
           )}
         </h3>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3">
           {/* <Button
             variant={isRecording ? "destructive" : "default"}
             size="sm"
@@ -108,7 +108,7 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
             <span className="text-xs">Upload Audio</span>
           </Button>
 
-          <Button
+          {/* <Button
             variant="ghost"
             size="sm"
             className="flex-col h-16 neural-glow"
@@ -117,7 +117,7 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
           >
             <FolderOpen className="w-5 h-5 mb-1" />
             <span className="text-xs">Run Demo</span>
-          </Button>
+          </Button> */}
 
           {/* <Button
             variant="default"
