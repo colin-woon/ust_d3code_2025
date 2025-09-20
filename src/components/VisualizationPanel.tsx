@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { Volume2, FileText, BarChart3 } from "lucide-react";
-import { BarChart, Bar, Cell, XAxis as RechartsXAxis, YAxis as RechartsYAxis, CartesianGrid as RechartsCartesianGrid, Tooltip as RechartsTooltip } from "recharts";
+import { BarChart, Bar, Cell, XAxis as RechartsXAxis, YAxis as RechartsYAxis, CartesianGrid as RechartsCartesianGrid, Tooltip as RechartsTooltip, Legend as RechartsLegend } from "recharts";
 
 const mockTrainingData = [
   { epoch: 1, classical: 0.45, quantum: 0.52 },
@@ -87,7 +87,7 @@ export const VisualizationPanel = () => {
       </Card>
 
       {/* Training Charts */}
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid md:grid-cols-3 gap-4">
         <Card className="quantum-panel">
           <div className="space-y-4">
             <h4 className="font-semibold">Accuracy vs Epochs</h4>
@@ -163,34 +163,32 @@ export const VisualizationPanel = () => {
             </div>
           </div>
         </Card>
-      </div>
 
-      {/* Parameter Drop Visualization */}
-      <Card className="quantum-panel">
+		{/* Parameter Drop Visualization */}
+		<Card className="quantum-panel">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="font-semibold flex items-center">
-              <BarChart3 className="w-5 h-5 mr-2" />
               Parameter Reduction Analysis
             </h4>
             <div className="text-sm text-muted-foreground">
               65% reduction achieved
             </div>
           </div>
-          
+
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={mockParamsData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+              <BarChart data={mockParamsData} margin={{ top: 20, right: 30, left: 20, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis 
-                  dataKey="name" 
+                <XAxis
+                  dataKey="name"
                   stroke="hsl(var(--muted-foreground))"
-                  angle={-45}
-                  textAnchor="end"
-                  height={80}
+                  angle={0}
+                  textAnchor="middle"
+                  height={40}
                   interval={0}
                 />
-                <YAxis 
+                <YAxis
                   stroke="hsl(var(--muted-foreground))"
                   label={{ value: 'Parameters', angle: -90, position: 'insideLeft' }}
                 />
@@ -202,10 +200,20 @@ export const VisualizationPanel = () => {
                   }}
                   formatter={(value) => [`${value} parameters`, 'Count']}
                 />
-                <Bar dataKey="params" name="Parameters" shape={<CustomBarShape />}>
+                {/* <RechartsLegend
+                  layout="horizontal"
+                  align="center"
+                  verticalAlign="bottom"
+                  wrapperStyle={{ paddingBottom: '10px' }}
+                  payload={[
+                    { value: 'Classical Model', type: 'rect', color: 'hsl(var(--primary))' },
+                    { value: 'Quantum Model', type: 'rect', color: 'hsl(var(--secondary))' }
+                  ]}
+                /> */}
+                <Bar dataKey="params" name="Parameters">
                   {mockParamsData.map((entry, index) => (
-                    <Cell 
-                      key={`cell-${index}`} 
+                    <Cell
+                      key={`cell-${index}`}
                       fill={index === 0 ? "hsl(var(--primary))" : "hsl(var(--secondary))"}
                     />
                   ))}
@@ -215,6 +223,8 @@ export const VisualizationPanel = () => {
           </div>
         </div>
       </Card>
+
+      </div>
 
       {/* Original Demo Metrics Panel */}
       <Card className="quantum-panel">
