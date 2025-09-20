@@ -32,16 +32,14 @@ import pennylane as qml
 import concurrent.futures
 from tqdm import tqdm
 
-# Import the ClassicalCNN class from the Phase 1 script
 from phase1_classical_baseline import ClassicalCNN
 
-
-# Configuration
+# --- Configuration ---
 DATA_DIR = "data/train"
 RESULTS_DIR = "results"
+CACHE_DIR = "cache"
 CLASSICAL_MODEL_PATH = os.path.join(RESULTS_DIR, "classical_model.pth")
 HYBRID_MODEL_PATH = os.path.join(RESULTS_DIR, "quantum_hybrid_model.pth")
-CACHE_DIR = "cache"
 FEATURES_CACHE_PATH = os.path.join(CACHE_DIR, "features_and_labels.joblib")
 N_QUBITS = 4
 N_LAYERS = 3
@@ -57,61 +55,47 @@ def process_file(file_path):
         segments = segment_and_extract_features(audio, sr)
         label = 'Real' if 'Original' in file_path else 'Fake'
         
-        file_features = [seg for seg in segments]
-        file_labels = [label for _ in segments]
-        
-        return file_features, file_labels
+        file_labels = [label] * len(segments)
+        return segments, file_labels
     except Exception as e:
+        print(f"❌ Error processing {file_path}: {e}")
         return [], []
 
 def extract_features_and_labels():
-    """
-    Extracts features and labels from audio files.
-    Tries to load from cache first. If cache doesn't exist,
-    it processes the files and saves the result to cache.
-    """
     if os.path.exists(FEATURES_CACHE_PATH):
         print("✅ Loading features from cache...")
         return joblib.load(FEATURES_CACHE_PATH)
 
-    print("🎵 Extracting features from audio files (this will be cached)...")
-
+    print("🎵 Extracting features using parallel CPU processing (this will be cached)...")
+    
     real_files_path = os.path.join(DATA_DIR, "real")
     fake_files_path = os.path.join(DATA_DIR, "fake")
 
     if not os.path.exists(real_files_path) or not os.path.exists(fake_files_path):
-        print(f"❌ Error: Data directories not found.")
-        print(f"   Please make sure the following directories exist:")
-        print(f"   - {os.path.abspath(real_files_path)}")
-        print(f"   - {os.path.abspath(fake_files_path)}")
-        print("   Please download the dataset and place it in the correct location.")
-        exit(1) # Exit the script if data is not found
+        print("❌ Error: Data directories not found.")
+        exit(1)
 
     real_files = glob.glob(os.path.join(real_files_path, "*.wav"))
     fake_files = glob.glob(os.path.join(fake_files_path, "*.wav"))
+    all_files = real_files + fake_files
 
-    if not real_files and not fake_files:
-        print(f"❌ Error: No .wav files found in data directories.")
-        print(f"   Please check the contents of:")
-        print(f"   - {os.path.abspath(real_files_path)}")
-        print(f"   - {os.path.abspath(fake_files_path)}")
+    if not all_files:
+        print("❌ Error: No .wav files found in data directories.")
         exit(1)
 
     all_features = []
     all_labels = []
 
-    files_to_process = real_files + fake_files
     with concurrent.futures.ProcessPoolExecutor() as executor:
-        results = list(tqdm(executor.map(process_file, files_to_process), total=len(files_to_process), desc="Processing audio files"))
+        results = list(tqdm(executor.map(process_file, all_files), total=len(all_files), desc="Processing audio files"))
         for file_features, file_labels in results:
             all_features.extend(file_features)
             all_labels.extend(file_labels)
 
     if not all_features:
-        print("❌ Error: No features were extracted. The dataset might be empty or corrupted.")
+        print("❌ Error: No features were extracted.")
         exit(1)
 
-    # Save to cache
     joblib.dump((all_features, all_labels), FEATURES_CACHE_PATH)
     print(f"💾 Features and labels saved to cache at {FEATURES_CACHE_PATH}")
 
@@ -119,65 +103,46 @@ def extract_features_and_labels():
 
 def segment_and_extract_features(audio, sr=16000, frame_duration=2.0, step_duration=0.25):
     """
-    Efficiently extracts features from audio by processing the whole file once,
-    then segmenting the feature matrices.
+    Efficiently extracts features from a single audio segment.
+    This function is designed to be parallelized.
     """
-    # 1. Calculate features for the entire audio file
-    mfccs = librosa.feature.mfcc(y=audio, sr=sr, n_mfcc=13)
-    chroma = librosa.feature.chroma_stft(y=audio, sr=sr)
-    spectral_centroid = librosa.feature.spectral_centroid(y=audio, sr=sr)
-    spectral_bandwidth = librosa.feature.spectral_bandwidth(y=audio, sr=sr)
-    rolloff = librosa.feature.spectral_rolloff(y=audio, sr=sr)
-    zero_crossing_rate = librosa.feature.zero_crossing_rate(y=audio)
+    # Convert frame_duration and step_duration to samples
+    frame_length = int(sr * frame_duration)
+    hop_length = int(sr * step_duration)
 
-    # 2. Convert durations to feature frame counts
-    hop_length = 512  # Default hop_length for most librosa features
-    frames_per_segment = int(round(frame_duration * sr / hop_length))
-    frames_per_step = int(round(step_duration * sr / hop_length))
+    # Ensure audio is at least as long as the first frame
+    if len(audio) < frame_length:
+        audio = np.pad(audio, (0, frame_length - len(audio)))
 
-    # 3. Segment the feature matrices and calculate statistics
-    features = []
-    total_frames = mfccs.shape[1]
+    # Extract MFCCs and chroma features
+    mfccs = librosa.feature.mfcc(y=audio, sr=sr, n_mfcc=13, hop_length=hop_length, n_fft=400)
+    chroma = librosa.feature.chroma_stft(y=audio, sr=sr, hop_length=hop_length, n_fft=400)
 
-    for i in range(0, total_frames - frames_per_segment + 1, frames_per_step):
-        # Slice each feature matrix
-        mfccs_segment = mfccs[:, i:i+frames_per_segment]
-        chroma_segment = chroma[:, i:i+frames_per_segment]
-        sc_segment = spectral_centroid[:, i:i+frames_per_segment]
-        sb_segment = spectral_bandwidth[:, i:i+frames_per_segment]
-        rolloff_segment = rolloff[:, i:i+frames_per_segment]
-        zcr_segment = zero_crossing_rate[:, i:i+frames_per_segment]
-
-        # Calculate statistics for the segment
-        feature_dict = {
-            'mfcc_mean': np.mean(mfccs_segment, axis=1),
-            'mfcc_std': np.std(mfccs_segment, axis=1),
-            'chroma': np.mean(chroma_segment, axis=1),
-            'spectral_centroid': np.mean(sc_segment),
-            'spectral_bandwidth': np.mean(sb_segment),
-            'rolloff': np.mean(rolloff_segment),
-            'zero_crossing_rate': np.mean(zcr_segment)
-        }
-        features.append(feature_dict)
-
-    return features
+    # Aggregate features (mean and std)
+    feature_dict = {
+        'mfcc_mean': np.mean(mfccs, axis=1),
+        'mfcc_std': np.std(mfccs, axis=1),
+        'chroma_mean': np.mean(chroma, axis=1),
+        'chroma_std': np.std(chroma, axis=1),
+    }
+    return [feature_dict] # Return as a list of dicts
 
 def prepare_data(features, labels):
     print("🔄 Preparing data...")
-
+    # This logic is also restored from the librosa version
     df = pd.concat([
         pd.DataFrame([f['mfcc_mean'] for f in features]),
         pd.DataFrame([f['mfcc_std'] for f in features]),
-        pd.DataFrame([f['chroma'] for f in features]),
-        pd.DataFrame([[f['spectral_centroid'], f['spectral_bandwidth'],
-                      f['rolloff'], f['zero_crossing_rate']] for f in features])
+        pd.DataFrame([f['chroma_mean'] for f in features]),
+        pd.DataFrame([f['chroma_std'] for f in features]),
     ], axis=1)
 
-    # Use the scaler from Phase 1, don't fit it again
+    # Ensure all column names are strings to avoid sklearn TypeError
+    df.columns = df.columns.astype(str)
+
     scaler = joblib.load(os.path.join(RESULTS_DIR, 'scaler.pkl'))
     X = scaler.transform(df)
-
-    # Convert to PyTorch tensors
+    
     X = torch.FloatTensor(X)
 
     le = joblib.load(os.path.join(RESULTS_DIR, 'label_encoder.pkl'))
@@ -254,8 +219,14 @@ def create_hybrid_model(input_shape):
     return HybridModel(CLASSICAL_MODEL_PATH, input_shape[0], N_QUBITS, N_LAYERS)
 
 def train_and_evaluate(X, y):
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    print(f"Using device: {device}")
+    # Device setup is now local to the training function
+    if torch.backends.mps.is_available():
+        device = torch.device("mps")
+    elif torch.cuda.is_available():
+        device = torch.device("cuda")
+    else:
+        device = torch.device("cpu")
+    print(f"Training on device: {device}")
 
     # Split data
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)

@@ -1,1 +1,1 @@
-{"accuracy": 0.9727272727272728, "parameters": 80321, "model_path": "results/classical_model.pth"}
+{"accuracy": 1.0, "parameters": 80321, "model_path": "results/classical_model.pth"}

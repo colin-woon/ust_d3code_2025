@@ -23,20 +23,21 @@ import torch.nn.functional as F
 import torch.optim as optim
 from torch.utils.data import DataLoader, TensorDataset
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 import glob
 from pathlib import Path
 import joblib
 import concurrent.futures
 from tqdm import tqdm
+from sklearn.utils import resample
 
-# Configuration
+# --- Configuration ---
 DATA_DIR = "data/train"
 RESULTS_DIR = "results"
-MODEL_PATH = os.path.join(RESULTS_DIR, "classical_model.pth")
 CACHE_DIR = "cache"
+MODEL_PATH = os.path.join(RESULTS_DIR, "classical_model.pth")
 FEATURES_CACHE_PATH = os.path.join(CACHE_DIR, "features_and_labels.joblib")
+MAX_FILES_PER_CLASS = 1000 # Limit the number of files for quicker testing
 
 def setup_directories():
     os.makedirs(RESULTS_DIR, exist_ok=True)
@@ -46,56 +47,71 @@ def process_file(file_path):
     """Processes a single audio file to extract features and a label."""
     try:
         audio, sr = librosa.load(file_path, sr=16000, mono=True)
+        # Use the efficient feature extraction on the loaded audio
         segments = segment_and_extract_features(audio, sr)
         label = 'Real' if 'Original' in file_path else 'Fake'
         
-        file_features = [seg for seg in segments]
-        file_labels = [label for _ in segments]
-        
-        return file_features, file_labels
+        # Each segment is a feature dictionary, the label applies to all of them
+        file_labels = [label] * len(segments)
+        return segments, file_labels
     except Exception as e:
-        # It's better not to print from parallel processes directly
-        # You could log errors to a file here if needed
+        print(f"❌ Error processing {file_path}: {e}")
         return [], []
 
-def extract_features_and_labels():
-    """
-    Extracts features and labels from audio files.
-    Tries to load from cache first. If cache doesn't exist,
-    it processes the files and saves the result to cache.
-    """
-    if os.path.exists(FEATURES_CACHE_PATH):
-        print("✅ Loading features from cache...")
-        return joblib.load(FEATURES_CACHE_PATH)
+def get_and_split_filepaths(data_dir, test_size=0.2, val_size=0.2):
+    """Gets all file paths and splits them into train, val, and test sets."""
+    real_files = glob.glob(f"{data_dir}/real/*.wav")
+    fake_files = glob.glob(f"{data_dir}/fake/*.wav")
 
-    print("🎵 Extracting features from audio files (this will be cached)...")
+    # Balance and limit the dataset
+    min_files = min(len(real_files), len(fake_files), MAX_FILES_PER_CLASS)
+    real_files = resample(real_files, n_samples=min_files, random_state=42)
+    fake_files = resample(fake_files, n_samples=min_files, random_state=42)
+    
+    all_files = real_files + fake_files
+    labels = ['Real'] * len(real_files) + ['Fake'] * len(fake_files)
+    
+    # Split files into train and temp (test) sets
+    train_files, test_files, train_labels, test_labels = train_test_split(
+        all_files, labels, test_size=test_size, random_state=42, stratify=labels
+    )
+    
+    # Split temp (test) set into validation and test sets
+    val_files, test_files, val_labels, test_labels = train_test_split(
+        test_files, test_labels, test_size=0.5, random_state=42, stratify=test_labels
+    )
+    
+    return (train_files, train_labels), (val_files, val_labels), (test_files, test_labels)
 
-    real_files = glob.glob(f"{DATA_DIR}/real/*.wav")
-    fake_files = glob.glob(f"{DATA_DIR}/fake/*.wav")
-
+def extract_features_and_labels_from_files(files):
+    """Extracts features and labels from a list of audio files."""
     all_features = []
     all_labels = []
-
-    files_to_process = real_files + fake_files
     with concurrent.futures.ProcessPoolExecutor() as executor:
-        # Wrap the executor.map with tqdm for a progress bar
-        results = list(tqdm(executor.map(process_file, files_to_process), total=len(files_to_process), desc="Processing audio files"))
+        results = list(tqdm(executor.map(process_file, files), total=len(files), desc="Processing audio files"))
         for file_features, file_labels in results:
             all_features.extend(file_features)
             all_labels.extend(file_labels)
-
-    # Save to cache
-    joblib.dump((all_features, all_labels), FEATURES_CACHE_PATH)
-    print(f"💾 Features and labels saved to cache at {FEATURES_CACHE_PATH}")
-
     return all_features, all_labels
+
+def features_to_dataframe(features):
+    """Converts a list of feature dictionaries to a Pandas DataFrame."""
+    df = pd.concat([
+        pd.DataFrame([f['mfcc_mean'] for f in features]),
+        pd.DataFrame([f['mfcc_std'] for f in features]),
+        pd.DataFrame([f['chroma'] for f in features]),
+        pd.DataFrame([[f['spectral_centroid'], f['spectral_bandwidth'],
+                      f['rolloff'], f['zero_crossing_rate']] for f in features],
+                     columns=['sc', 'sb', 'rolloff', 'zcr'])
+    ], axis=1)
+    df.columns = df.columns.astype(str)
+    return df
 
 def segment_and_extract_features(audio, sr=16000, frame_duration=2.0, step_duration=0.25):
     """
     Efficiently extracts features from audio by processing the whole file once,
-    then segmenting the feature matrices.
+    then segmenting the feature matrices. This runs on the CPU.
     """
-    # 1. Calculate features for the entire audio file
     mfccs = librosa.feature.mfcc(y=audio, sr=sr, n_mfcc=13)
     chroma = librosa.feature.chroma_stft(y=audio, sr=sr)
     spectral_centroid = librosa.feature.spectral_centroid(y=audio, sr=sr)
@@ -103,17 +119,14 @@ def segment_and_extract_features(audio, sr=16000, frame_duration=2.0, step_durat
     rolloff = librosa.feature.spectral_rolloff(y=audio, sr=sr)
     zero_crossing_rate = librosa.feature.zero_crossing_rate(y=audio)
 
-    # 2. Convert durations to feature frame counts
-    hop_length = 512  # Default hop_length for most librosa features
+    hop_length = 512
     frames_per_segment = int(round(frame_duration * sr / hop_length))
     frames_per_step = int(round(step_duration * sr / hop_length))
 
-    # 3. Segment the feature matrices and calculate statistics
     features = []
     total_frames = mfccs.shape[1]
 
     for i in range(0, total_frames - frames_per_segment + 1, frames_per_step):
-        # Slice each feature matrix
         mfccs_segment = mfccs[:, i:i+frames_per_segment]
         chroma_segment = chroma[:, i:i+frames_per_segment]
         sc_segment = spectral_centroid[:, i:i+frames_per_segment]
@@ -121,7 +134,6 @@ def segment_and_extract_features(audio, sr=16000, frame_duration=2.0, step_durat
         rolloff_segment = rolloff[:, i:i+frames_per_segment]
         zcr_segment = zero_crossing_rate[:, i:i+frames_per_segment]
 
-        # Calculate statistics for the segment
         feature_dict = {
             'mfcc_mean': np.mean(mfccs_segment, axis=1),
             'mfcc_std': np.std(mfccs_segment, axis=1),
@@ -134,33 +146,6 @@ def segment_and_extract_features(audio, sr=16000, frame_duration=2.0, step_durat
         features.append(feature_dict)
 
     return features
-
-def prepare_data(features, labels):
-    print("🔄 Preparing data...")
-
-    df = pd.concat([
-        pd.DataFrame([f['mfcc_mean'] for f in features]),
-        pd.DataFrame([f['mfcc_std'] for f in features]),
-        pd.DataFrame([f['chroma'] for f in features]),
-        pd.DataFrame([[f['spectral_centroid'], f['spectral_bandwidth'],
-                      f['rolloff'], f['zero_crossing_rate']] for f in features])
-    ], axis=1)
-
-    scaler = StandardScaler()
-    X = scaler.fit_transform(df)
-
-    # Convert to PyTorch tensors
-    X = torch.FloatTensor(X)
-
-    le = LabelEncoder()
-    y = le.fit_transform(labels)
-    y = torch.FloatTensor(y)
-
-    # Save preprocessors
-    joblib.dump(scaler, os.path.join(RESULTS_DIR, 'scaler.pkl'))
-    joblib.dump(le, os.path.join(RESULTS_DIR, 'label_encoder.pkl'))
-
-    return X, y, scaler, le
 
 class ClassicalCNN(nn.Module):
     def __init__(self, input_size):
@@ -199,18 +184,18 @@ class ClassicalCNN(nn.Module):
 def create_classical_model(input_size):
     return ClassicalCNN(input_size)
 
-def train_and_evaluate(X, y):
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    print(f"Using device: {device}")
-
-    # Split data
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-
-    # Further split training data for validation
-    X_train, X_val, y_train, y_val = train_test_split(X_train, y_train, test_size=0.2, random_state=42)
-
+def train_and_evaluate(X_train, y_train, X_val, y_val, X_test, y_test):
+    # Setup device for training, which can still be MPS
+    if torch.backends.mps.is_available():
+        device = torch.device("mps")
+    elif torch.cuda.is_available():
+        device = torch.device("cuda")
+    else:
+        device = torch.device("cpu")
+    print(f"Training on device: {device}")
+    
     # Reshape data for Conv1D (batch_size, channels, sequence_length)
-    X_train = X_train.unsqueeze(1)  # Add channel dimension
+    X_train = X_train.unsqueeze(1)
     X_val = X_val.unsqueeze(1)
     X_test = X_test.unsqueeze(1)
 
@@ -220,7 +205,7 @@ def train_and_evaluate(X, y):
     X_test, y_test = X_test.to(device), y_test.to(device)
 
     # Create model
-    model = create_classical_model(X.shape[1])
+    model = create_classical_model(X_train.shape[2])
     model.to(device)
 
     # Print model summary
@@ -323,10 +308,48 @@ def train_and_evaluate(X, y):
 def main():
     setup_directories()
 
-    features, labels = extract_features_and_labels()
-    X, y, scaler, le = prepare_data(features, labels)
+    # 1. Get and split file paths
+    (train_files, _), (val_files, _), (test_files, _) = get_and_split_filepaths(DATA_DIR)
 
-    model, accuracy, params, history = train_and_evaluate(X, y)
+    # 2. Extract features for each set
+    print("Extracting training features and labels...")
+    train_features, train_labels = extract_features_and_labels_from_files(train_files)
+    print("Extracting validation features and labels...")
+    val_features, val_labels = extract_features_and_labels_from_files(val_files)
+    print("Extracting test features and labels...")
+    test_features, test_labels = extract_features_and_labels_from_files(test_files)
+
+    # 3. Convert features to DataFrame
+    X_train_df = features_to_dataframe(train_features)
+    X_val_df = features_to_dataframe(val_features)
+    X_test_df = features_to_dataframe(test_features)
+    
+    # 4. Fit scaler on training data ONLY and transform all sets
+    scaler = StandardScaler()
+    X_train = scaler.fit_transform(X_train_df)
+    X_val = scaler.transform(X_val_df)
+    X_test = scaler.transform(X_test_df)
+    
+    # 5. Encode labels
+    le = LabelEncoder()
+    y_train = le.fit_transform(train_labels)
+    y_val = le.transform(val_labels)
+    y_test = le.transform(test_labels)
+
+    # 6. Convert to PyTorch Tensors
+    X_train = torch.FloatTensor(X_train)
+    y_train = torch.FloatTensor(y_train)
+    X_val = torch.FloatTensor(X_val)
+    y_val = torch.FloatTensor(y_val)
+    X_test = torch.FloatTensor(X_test)
+    y_test = torch.FloatTensor(y_test)
+    
+    # Save scaler and encoder
+    joblib.dump(scaler, os.path.join(RESULTS_DIR, 'scaler.pkl'))
+    joblib.dump(le, os.path.join(RESULTS_DIR, 'label_encoder.pkl'))
+    
+    # Train and evaluate
+    model, accuracy, params, history = train_and_evaluate(X_train, y_train, X_val, y_val, X_test, y_test)
 
     print("\n🎯 Classical Baseline Results:")
     print(f"Accuracy: {accuracy:.4f}")
