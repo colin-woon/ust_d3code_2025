@@ -76,27 +76,6 @@ export const ModelPanel = memo(({
           )}
         </div>
 
-        <div className="flex space-x-2">
-          <Button
-            size="sm"
-            variant={isQuantum ? "secondary" : "default"}
-            onClick={onRun}
-            disabled={isRunning}
-            className="flex-1"
-          >
-            {isRunning ? (
-              <Activity className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <Play className="w-4 h-4 mr-2" />
-            )}
-            Run
-          </Button>
-          <Button size="sm" variant="ghost" className="neural-glow">
-            <RotateCcw className="w-4 h-4 mr-2" />
-            Retrain
-          </Button>
-        </div>
-
         <div className="space-y-3">
           <div className="space-y-2">
             <div className="flex justify-between items-center">
@@ -125,25 +104,6 @@ export const ModelPanel = memo(({
             )}
           </div>
         </div>
-
-        {isQuantum && (
-          <div className="mt-4 p-3 bg-muted/30 rounded-lg">
-            <div className="w-full h-20 bg-gradient-to-br from-secondary/20 to-primary/20 rounded border border-secondary/30 flex items-center justify-center">
-              <div className="text-xs text-muted-foreground">Quantum Circuit Visualization</div>
-            </div>
-            <Button variant="ghost" size="sm" className="w-full mt-2 text-xs">
-              Expand Bloch Sphere
-            </Button>
-          </div>
-        )}
-
-        {!isQuantum && (
-          <div className="mt-4 p-3 bg-muted/30 rounded-lg">
-            <div className="w-full h-20 bg-gradient-to-br from-primary/20 to-accent/20 rounded border border-primary/30 flex items-center justify-center">
-              <div className="text-xs text-muted-foreground">Spectrogram Thumbnail</div>
-            </div>
-          </div>
-        )}
       </div>
     </Card>
   );
