@@ -23,9 +23,11 @@ const CustomBarShape = ({ x, y, width, height, index }: { x: number; y: number; 
 interface VisualizationPanelProps {
   classicalParams?: string;
   quantumParams?: string;
+  classicalProcessingTime?: number;
+  quantumProcessingTime?: number;
 }
 
-export const VisualizationPanel = memo(({ classicalParams, quantumParams }: VisualizationPanelProps) => {
+export const VisualizationPanel = memo(({ classicalParams, quantumParams, classicalProcessingTime, quantumProcessingTime }: VisualizationPanelProps) => {
   const [trainingData, setTrainingData] = useState<any[]>([]);
   const [lossData, setLossData] = useState<any[]>([]);
 
@@ -294,6 +296,33 @@ export const VisualizationPanel = memo(({ classicalParams, quantumParams }: Visu
               <div className="text-xs text-muted-foreground">Params Drop</div>
             </div>
           </div>
+
+          {/* Dynamic Speed Comparison */}
+          {classicalProcessingTime && quantumProcessingTime && (
+            <div className="border-t border-border pt-4">
+              <h5 className="font-semibold mb-2">⚡ Real-time Performance</h5>
+              <div className="bg-muted/30 rounded p-3 text-sm">
+                <div className="flex justify-between items-center">
+                  <span>Processing Speed:</span>
+                  <span className="font-mono">
+                    Classical: {classicalProcessingTime.toFixed(1)}ms | 
+                    Quantum: {quantumProcessingTime.toFixed(1)}ms
+                  </span>
+                </div>
+                <div className="mt-2 text-center">
+                  {quantumProcessingTime < classicalProcessingTime ? (
+                    <span className="text-success font-medium">
+                      🚀 Quantum is {(((classicalProcessingTime - quantumProcessingTime) / classicalProcessingTime) * 100).toFixed(1)}% faster!
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground font-medium">
+                      ⏱️ Classical is {(((quantumProcessingTime - classicalProcessingTime) / quantumProcessingTime) * 100).toFixed(1)}% faster
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="border-t border-border pt-4">
             <div className="bg-muted/30 rounded p-3 font-mono text-sm">

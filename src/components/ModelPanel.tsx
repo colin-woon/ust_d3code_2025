@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Play, RotateCcw, Activity, Info } from "lucide-react";
+import { Play, RotateCcw, Activity, Info, Clock, Zap } from "lucide-react";
 import { useState, memo } from "react";
 import { MetricsGrid } from "./MetricsGrid";
 import { CircularConfidence } from "./CircularConfidence";
@@ -17,6 +17,8 @@ interface ModelPanelProps {
   isRunning?: boolean;
   error?: string;
   processingTime?: number;
+  // For speed comparison
+  otherModelProcessingTime?: number;
   isMock?: boolean;
   onRun: () => void;
 }
@@ -31,6 +33,7 @@ export const ModelPanel = memo(({
   isRunning = false,
   error,
   processingTime,
+  otherModelProcessingTime,
   isMock = false,
   onRun,
 }: ModelPanelProps) => {
@@ -48,6 +51,25 @@ export const ModelPanel = memo(({
   };
 
   const isQuantum = type === "quantum";
+
+  // Speed comparison logic
+  const getSpeedComparison = () => {
+    if (!processingTime || !otherModelProcessingTime) {
+      return null;
+    }
+
+    const isFaster = processingTime < otherModelProcessingTime;
+    const speedImprovement = Math.abs(((otherModelProcessingTime - processingTime) / otherModelProcessingTime) * 100);
+
+    return {
+      isFaster,
+      improvement: speedImprovement,
+      currentTime: processingTime,
+      otherTime: otherModelProcessingTime
+    };
+  };
+
+  const speedData = getSpeedComparison();
 
   return (
     <Card className={`quantum-panel ${isQuantum ? 'quantum-enhanced border-secondary/30' : 'classical-enhanced border-primary/30'} transition-all duration-300 hover:shadow-lg`}>
@@ -99,6 +121,34 @@ export const ModelPanel = memo(({
             showBreakdown={true}
             animate={true}
           />
+
+          {/* Processing Time & Speed Comparison */}
+          {processingTime && (
+            <div className="text-center space-y-1">
+              <div className="flex items-center justify-center space-x-1 text-sm">
+                <Clock className="w-4 h-4" />
+                <span className="font-mono font-semibold">{processingTime.toFixed(1)}ms</span>
+              </div>
+              
+              {speedData && (
+                <div className={`flex items-center justify-center space-x-1 text-xs ${
+                  speedData.isFaster ? 'text-success' : 'text-warning'
+                }`}>
+                  {speedData.isFaster ? (
+                    <>
+                      <Zap className="w-3 h-3" />
+                      <span>{speedData.improvement.toFixed(1)}% faster</span>
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="w-3 h-3" />
+                      <span>{speedData.improvement.toFixed(1)}% slower</span>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           
           {isMock && (
             <div className="text-sm text-muted-foreground bg-muted/20 px-2 py-1 rounded">

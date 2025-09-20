@@ -88,6 +88,7 @@ const Index = () => {
                     isRunning={classicalData.isRunning}
                     error={classicalData.error}
                     processingTime={classicalData.processingTime}
+                    otherModelProcessingTime={quantumData.processingTime}
                     isMock={classicalData.isMock}
                     onRun={() => runSinglePrediction('classical')}
                   />
@@ -102,6 +103,7 @@ const Index = () => {
                     isRunning={quantumData.isRunning}
                     error={quantumData.error}
                     processingTime={quantumData.processingTime}
+                    otherModelProcessingTime={classicalData.processingTime}
                     isMock={quantumData.isMock}
                     onRun={() => runSinglePrediction('quantum')}
                   />
@@ -111,6 +113,8 @@ const Index = () => {
                 <VisualizationPanel
                   classicalParams={classicalData.params || "80,321"}
                   quantumParams={quantumData.params || "8,656"}
+                  classicalProcessingTime={classicalData.processingTime}
+                  quantumProcessingTime={quantumData.processingTime}
                 />
               </TabsContent>
 

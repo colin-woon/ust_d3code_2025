@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { ArrowRight, TrendingDown, TrendingUp, Award } from "lucide-react";
+import { ArrowRight, TrendingDown, TrendingUp, Award, Zap } from "lucide-react";
 
 interface ComparisonDashboardProps {
   classicalData: {
@@ -41,6 +41,25 @@ export const ComparisonDashboard = memo(({ classicalData, quantumData }: Compari
     if (sizeString.toUpperCase().includes('KB')) return num / 1024;
     return num;
   };
+
+  // Calculate speed improvement dynamically
+  const getSpeedComparison = () => {
+    if (!classicalData.processingTime || !quantumData.processingTime) {
+      return null;
+    }
+    
+    const speedImprovement = ((classicalData.processingTime - quantumData.processingTime) / classicalData.processingTime) * 100;
+    const isQuantumFaster = quantumData.processingTime < classicalData.processingTime;
+    
+    return {
+      improvement: Math.abs(speedImprovement),
+      isQuantumFaster,
+      classicalTime: classicalData.processingTime,
+      quantumTime: quantumData.processingTime
+    };
+  };
+
+  const speedData = getSpeedComparison();
 
   const comparisonMetrics = [
     {
@@ -260,16 +279,22 @@ export const ComparisonDashboard = memo(({ classicalData, quantumData }: Compari
                 </div>
               </Card>
 
-              <Card className="p-4 bg-primary/5 border-primary/20">
-                <div className="text-center space-y-2">
-                  <Award className="w-8 h-8 mx-auto text-primary" />
-                  <div className="text-2xl font-bold text-primary">8,656</div>
-                  <div className="text-sm font-medium">Quantum Parameters</div>
-                  <div className="text-xs text-muted-foreground">
-                    vs 80,321 classical parameters
+              {speedData && (
+                <Card className="p-4 bg-primary/5 border-primary/20">
+                  <div className="text-center space-y-2">
+                    <Zap className="w-8 h-8 mx-auto text-primary" />
+                    <div className="text-2xl font-bold text-primary">
+                      {speedData.isQuantumFaster ? '+' : '-'}{speedData.improvement.toFixed(1)}%
+                    </div>
+                    <div className="text-sm font-medium">
+                      {speedData.isQuantumFaster ? 'Faster' : 'Slower'} Inference
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {speedData.quantumTime.toFixed(1)}ms vs {speedData.classicalTime.toFixed(1)}ms
+                    </div>
                   </div>
-                </div>
-              </Card>
+                </Card>
+              )}
 
               <Card className="p-4 bg-secondary/5 border-secondary/20">
                 <div className="text-center space-y-2">
