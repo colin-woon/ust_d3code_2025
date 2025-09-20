@@ -37,12 +37,9 @@ const VenomBeam: React.FC<VenomBeamProps> = ({ children, className = "" }) => {
 
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        isDarkRef.current = document.documentElement.classList.contains("dark");
-        if (isDarkRef.current) {
-          ctx.fillStyle = "#000000";
-        } else {
-          ctx.fillStyle = "#f8f8ff";
-        }
+        // Force dark theme for venom beam background
+        isDarkRef.current = true;
+        ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
     };
@@ -88,13 +85,10 @@ const VenomBeam: React.FC<VenomBeamProps> = ({ children, className = "" }) => {
     canvas.addEventListener("mousemove", handleMouseMove);
 
     const animate = () => {
-      isDarkRef.current = document.documentElement.classList.contains("dark");
+      // Force dark theme for venom beam background
+      isDarkRef.current = true;
 
-      if (isDarkRef.current) {
-        ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
-      } else {
-        ctx.fillStyle = "rgba(248, 248, 255, 0.1)";
-      }
+      ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       particlesRef.current.forEach((particle, index) => {
@@ -143,15 +137,10 @@ const VenomBeam: React.FC<VenomBeamProps> = ({ children, className = "" }) => {
           particle.size * 2
         );
 
-        if (isDarkRef.current) {
-          gradient.addColorStop(0, `rgba(200, 200, 255, ${alpha})`);
-          gradient.addColorStop(0.5, `rgba(150, 150, 200, ${alpha * 0.8})`);
-          gradient.addColorStop(1, `rgba(100, 100, 150, ${alpha * 0.3})`);
-        } else {
-          gradient.addColorStop(0, `rgba(60, 60, 120, ${alpha})`);
-          gradient.addColorStop(0.5, `rgba(80, 80, 140, ${alpha * 0.8})`);
-          gradient.addColorStop(1, `rgba(100, 100, 160, ${alpha * 0.3})`);
-        }
+        // Red colors for the beam particles
+        gradient.addColorStop(0, `rgba(255, 99, 71, ${alpha})`);         // Tomato Red
+        gradient.addColorStop(0.5, `rgba(220, 20, 60, ${alpha * 0.8})`);  // Crimson
+        gradient.addColorStop(1, `rgba(178, 34, 34, ${alpha * 0.3})`);    // Fire Brick
 
         ctx.fillStyle = gradient;
         ctx.fill();
@@ -169,11 +158,8 @@ const VenomBeam: React.FC<VenomBeamProps> = ({ children, className = "" }) => {
             ctx.moveTo(particle.x, particle.y);
             ctx.lineTo(otherParticle.x, otherParticle.y);
 
-            if (isDarkRef.current) {
-              ctx.strokeStyle = `rgba(150, 150, 200, ${alpha})`;
-            } else {
-              ctx.strokeStyle = `rgba(80, 80, 140, ${alpha})`;
-            }
+            // Red connecting lines
+            ctx.strokeStyle = `rgba(255, 69, 0, ${alpha})`; // Red Orange
             ctx.lineWidth = 0.5;
             ctx.stroke();
           }
@@ -196,20 +182,20 @@ const VenomBeam: React.FC<VenomBeamProps> = ({ children, className = "" }) => {
   }, []);
 
   return (
-    <div className="relative  h-[24rem] md:h-screen w-full overflow-hidden bg-white dark:bg-black">
+    <div className="fixed inset-0 w-full h-full overflow-hidden bg-black">
       <canvas
         ref={canvasRef}
-        className="absolute inset-0 w-full h-full bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900"
+        className="absolute inset-0 w-full h-full bg-black"
       />
 
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/20 to-white/60 dark:via-black/20 dark:to-black/60" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/10 to-black/30" />
 
       <div className={`absolute inset-0 ${className}`}>{children}</div>
 
-      <div className="absolute top-20 left-10 w-2 h-2 bg-blue-600 dark:bg-blue-400 rounded-full animate-pulse opacity-60" />
-      <div className="absolute top-40 right-20 w-1 h-1 bg-purple-600 dark:bg-purple-400 rounded-full animate-pulse opacity-40" />
-      <div className="absolute bottom-32 left-1/4 w-1.5 h-1.5 bg-blue-500 dark:bg-blue-300 rounded-full animate-pulse opacity-50" />
-      <div className="absolute bottom-20 right-1/3 w-1 h-1 bg-purple-500 dark:bg-purple-300 rounded-full animate-pulse opacity-30" />
+      <div className="absolute top-20 left-10 w-2 h-2 bg-red-500 rounded-full animate-pulse opacity-60" />
+      <div className="absolute top-40 right-20 w-1 h-1 bg-red-400 rounded-full animate-pulse opacity-40" />
+      <div className="absolute bottom-32 left-1/4 w-1.5 h-1.5 bg-red-600 rounded-full animate-pulse opacity-50" />
+      <div className="absolute bottom-20 right-1/3 w-1 h-1 bg-red-500 rounded-full animate-pulse opacity-30" />
     </div>
   );
 };
