@@ -14,6 +14,7 @@ const Index = () => {
     quantumData,
     isBackendHealthy,
     runBothPredictions,
+    runSinglePrediction,
     runDemoPredict,
     checkBackendHealth,
   } = useModel();
@@ -53,33 +54,38 @@ const Index = () => {
             <div className="grid lg:grid-cols-2 gap-6">
               <ModelPanel
                 type="classical"
-                modelName="Shallow CNN / Logistic"
-                params="1.2K"
-                size="0.8 MB"
+                modelName={classicalData.name || "Shallow CNN / Logistic"}
+                params={classicalData.params || "1.2K"}
+                size={classicalData.size || "N/A"}
                 confidence={classicalData.confidence}
                 prediction={classicalData.prediction}
                 isRunning={classicalData.isRunning}
                 error={classicalData.error}
                 processingTime={classicalData.processingTime}
                 isMock={classicalData.isMock}
+                onRun={() => runSinglePrediction('classical')}
               />
 
               <ModelPanel
                 type="quantum"
-                modelName="Variational Quantum Classifier"
-                params="420 (effective)"
-                size="0.25 MB (pruned)"
+                modelName={quantumData.name || "Quantum-Hybrid CNN"}
+                params={quantumData.params || "N/A"}
+                size={quantumData.size || "N/A"}
                 confidence={quantumData.confidence}
                 prediction={quantumData.prediction}
                 isRunning={quantumData.isRunning}
                 error={quantumData.error}
                 processingTime={quantumData.processingTime}
                 isMock={quantumData.isMock}
+                onRun={() => runSinglePrediction('quantum')}
               />
             </div>
 
             {/* Central Visualization */}
-            <VisualizationPanel />
+            <VisualizationPanel
+              classicalParams={classicalData.params}
+              quantumParams={quantumData.params}
+            />
 
             {/* Expandable Technical Section */}
             <ExpandableSection />

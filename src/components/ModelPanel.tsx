@@ -14,6 +14,7 @@ interface ModelPanelProps {
   error?: string;
   processingTime?: number;
   isMock?: boolean;
+  onRun: () => void;
 }
 
 export const ModelPanel = memo(({
@@ -26,7 +27,8 @@ export const ModelPanel = memo(({
   isRunning = false,
   error,
   processingTime,
-  isMock = false
+  isMock = false,
+  onRun,
 }: ModelPanelProps) => {
   const [localRunning, setLocalRunning] = useState(isRunning);
 
@@ -50,7 +52,7 @@ export const ModelPanel = memo(({
           <h3 className="text-lg font-semibold">
             {isQuantum ? "🔬 Quantum-Trained Model" : "🧠 Classical Model"}
           </h3>
-          <div className={`w-3 h-3 rounded-full ${localRunning ? 'animate-quantum-pulse bg-success' : 'bg-muted'}`} />
+          <div className={`w-3 h-3 rounded-full ${isRunning ? 'animate-quantum-pulse bg-success' : 'bg-muted'}`} />
         </div>
 
         <div className="space-y-2 text-sm">
@@ -78,11 +80,11 @@ export const ModelPanel = memo(({
           <Button
             size="sm"
             variant={isQuantum ? "secondary" : "default"}
-            onClick={handleRun}
-            disabled={localRunning}
+            onClick={onRun}
+            disabled={isRunning}
             className="flex-1"
           >
-            {localRunning ? (
+            {isRunning ? (
               <Activity className="w-4 h-4 mr-2 animate-spin" />
             ) : (
               <Play className="w-4 h-4 mr-2" />

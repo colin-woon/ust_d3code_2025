@@ -2,7 +2,7 @@
  * React hook for managing model predictions
  */
 import { useState, useCallback, useMemo } from 'react';
-import { apiClient, PredictionResult, BatchPredictionResult } from '@/services/apiClient';
+import { apiClient, PredictionResult, BatchPredictionResult, ModelInfo } from '@/services/apiClient';
 
 export interface ModelState {
   confidence: number;
@@ -11,13 +11,17 @@ export interface ModelState {
   error?: string;
   processingTime?: number;
   isMock?: boolean;
+  // Add model details
+  name?: string;
+  params?: string;
+  size?: string;
 }
 
 export interface UseModelReturn {
   classicalData: ModelState;
   quantumData: ModelState;
   isBackendHealthy: boolean;
-  runSinglePrediction: (audioFile: File, modelType: 'classical' | 'quantum') => Promise<void>;
+  runSinglePrediction: (modelType: 'classical' | 'quantum') => Promise<void>;
   runBothPredictions: (audioFile: File) => Promise<void>;
   runDemoPredict: () => Promise<void>;
   checkBackendHealth: () => Promise<void>;
@@ -34,6 +38,7 @@ export const useModel = (): UseModelReturn => {
   const [classicalData, setClassicalData] = useState<ModelState>(initialState);
   const [quantumData, setQuantumData] = useState<ModelState>(initialState);
   const [isBackendHealthy, setIsBackendHealthy] = useState(false);
+  const [currentAudioFile, setCurrentAudioFile] = useState<File | null>(null);
 
   const updateModelState = useCallback((
     modelType: 'classical' | 'quantum',
@@ -47,66 +52,39 @@ export const useModel = (): UseModelReturn => {
     try {
       await apiClient.healthCheck();
       setIsBackendHealthy(true);
+      // Fetch model info if backend is healthy
+      const models = await apiClient.getModels();
+      if (models.classical) {
+        updateModelState('classical', {
+          name: models.classical.name,
+          params: models.classical.params,
+          size: models.classical.size
+        });
+      }
+      if (models.quantum) {
+        updateModelState('quantum', {
+          name: models.quantum.name,
+          params: models.quantum.params,
+          size: models.quantum.size
+        });
+      }
     } catch (error) {
       console.warn('Backend not available:', error);
       setIsBackendHealthy(false);
     }
-  }, []);
-
-  const runSinglePrediction = useCallback(async (
-    audioFile: File,
-    modelType: 'classical' | 'quantum'
-  ) => {
-    updateModelState(modelType, {
-      isRunning: true,
-      prediction: 'PROCESSING',
-      error: undefined,
-    });
-
-    try {
-      const result: PredictionResult = await apiClient.predict(audioFile, modelType);
-
-      updateModelState(modelType, {
-        confidence: result.confidence,
-        prediction: result.prediction,
-        isRunning: false,
-        processingTime: result.processing_time,
-        isMock: result.mock,
-        error: undefined,
-      });
-
-    } catch (error) {
-      console.error(`${modelType} prediction error:`, error);
-      updateModelState(modelType, {
-        isRunning: false,
-        prediction: 'READY',
-        error: error instanceof Error ? error.message : 'Prediction failed',
-      });
-    }
   }, [updateModelState]);
 
   const runBothPredictions = useCallback(async (audioFile: File) => {
+    setCurrentAudioFile(audioFile);
     // Set both models to running state
-    setClassicalData(prev => ({
-      ...prev,
-      isRunning: true,
-      prediction: 'PROCESSING',
-      error: undefined,
-    }));
-
-    setQuantumData(prev => ({
-      ...prev,
-      isRunning: true,
-      prediction: 'PROCESSING',
-      error: undefined,
-    }));
+	updateModelState('classical', { isRunning: true, prediction: 'PROCESSING', error: undefined });
+    updateModelState('quantum', { isRunning: true, prediction: 'PROCESSING', error: undefined });
 
     try {
       const results: BatchPredictionResult = await apiClient.predictBoth(audioFile);
-
-      // Update classical model
+      // Update classical model using the helper
       if (results.classical) {
-        setClassicalData({
+        updateModelState('classical', {
           confidence: results.classical.confidence,
           prediction: results.classical.prediction,
           isRunning: false,
@@ -116,9 +94,9 @@ export const useModel = (): UseModelReturn => {
         });
       }
 
-      // Update quantum model
+      // Update quantum model using the helper
       if (results.quantum) {
-        setQuantumData({
+        updateModelState('quantum', {
           confidence: results.quantum.confidence,
           prediction: results.quantum.prediction,
           isRunning: false,
@@ -129,24 +107,46 @@ export const useModel = (): UseModelReturn => {
       }
 
     } catch (error) {
-      console.error('Batch prediction error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Prediction failed';
+		console.error('Batch prediction error:', error);
+		const errorMessage = error instanceof Error ? error.message : 'Prediction failed';
+		// Use the helper to set error state
+		updateModelState('classical', { isRunning: false, prediction: 'READY', error: errorMessage });
+		updateModelState('quantum', { isRunning: false, prediction: 'READY', error: errorMessage });
+	  }
+	}, [updateModelState]);
 
-      setClassicalData(prev => ({
-        ...prev,
-        isRunning: false,
-        prediction: 'READY',
-        error: errorMessage,
-      }));
-
-      setQuantumData(prev => ({
-        ...prev,
-        isRunning: false,
-        prediction: 'READY',
-        error: errorMessage,
-      }));
+  const runSinglePrediction = useCallback(async (modelType: 'classical' | 'quantum') => {
+    if (!currentAudioFile) {
+      console.warn("No audio file to run prediction on.");
+      // Optionally, show a toast notification to the user
+      return;
     }
-  }, []);
+
+    updateModelState(modelType, {
+      isRunning: true,
+      prediction: 'PROCESSING',
+      error: undefined,
+    });
+
+    try {
+      const result: PredictionResult = await apiClient.predict(currentAudioFile, modelType);
+      updateModelState(modelType, {
+        confidence: result.confidence,
+        prediction: result.prediction,
+        isRunning: false,
+        processingTime: result.processing_time,
+        isMock: result.mock,
+        error: undefined,
+      });
+    } catch (error) {
+      console.error(`${modelType} prediction error:`, error);
+      updateModelState(modelType, {
+        isRunning: false,
+        prediction: 'READY',
+        error: error instanceof Error ? error.message : 'Prediction failed',
+      });
+    }
+  }, [currentAudioFile, updateModelState]);
 
   const runDemoPredict = useCallback(async () => {
     const mockAudioFile = apiClient.createMockAudioFile();

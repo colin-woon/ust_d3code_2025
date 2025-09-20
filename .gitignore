@@ -25,3 +25,5 @@ dist-ssr
 
 backend/venv
 backend/.venv
+qt_model_training/venv
+qt_model_training/data

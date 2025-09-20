@@ -79,8 +79,8 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
           )}
         </h3>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <Button
+        <div className="grid grid-cols-1 gap-3">
+          {/* <Button
             variant={isRecording ? "destructive" : "default"}
             size="sm"
             onClick={handleMicToggle}
@@ -95,7 +95,7 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
             <span className="text-xs">
               {isRecording ? "Stop Rec" : "Start Mic"}
             </span>
-          </Button>
+          </Button> */}
 
           <Button
             variant="secondary"
@@ -108,7 +108,7 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
             <span className="text-xs">Upload Audio</span>
           </Button>
 
-          <Button
+          {/* <Button
             variant="ghost"
             size="sm"
             className="flex-col h-16 neural-glow"
@@ -117,9 +117,9 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
           >
             <FolderOpen className="w-5 h-5 mb-1" />
             <span className="text-xs">Run Demo</span>
-          </Button>
+          </Button> */}
 
-          <Button
+          {/* <Button
             variant="default"
             size="sm"
             className="flex-col h-16 neural-glow"
@@ -134,7 +134,7 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
             <span className="text-xs">
               {isRunning ? "Processing..." : "Run Both"}
             </span>
-          </Button>
+          </Button> */}
         </div>
 
         {/* Hidden file input */}
@@ -146,7 +146,7 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
           style={{ display: 'none' }}
         />
 
-        <div className="flex items-center space-x-2 pt-2 border-t border-border">
+        {/* <div className="flex items-center space-x-2 pt-2 border-t border-border">
           <Label htmlFor="compare-mode" className="text-sm">Mode:</Label>
           <Switch
             id="compare-mode"
@@ -156,7 +156,7 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
           <span className="text-sm text-muted-foreground">
             {compareMode ? "Compare Classical vs Quantum" : "Single Prediction"}
           </span>
-        </div>
+        </div> */}
       </div>
     </Card>
   );

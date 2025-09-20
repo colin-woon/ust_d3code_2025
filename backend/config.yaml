@@ -1,16 +1,20 @@
 # QuantumBaes Model Configuration
 models:
   classical:
-    path: "models/classical_model.pt"  # Path to your classical model .pt file
-    name: "Shallow CNN / Logistic"
-    params: "1.2K"
-    size: "0.8 MB"
+    path: "models/classical_model.pth"  # Path to your classical model .pt file
+    name: "Classical Baseline CNN"
+    params: "80K"
+    size: "0.31 MB"
 
   quantum:
-    path: "models/quantum_model.pt"    # Path to your quantum model .pt file
-    name: "Variational Quantum Classifier"
-    params: "420 (effective)"
-    size: "0.25 MB (pruned)"
+    path: "models/quantum_hybrid_model.pth"    # Path to your quantum model .pt file
+    name: "Quantum-Hybrid CNN"
+    params: "8K"
+    size: "0.04 MB (pruned)"
+
+artifacts:
+  scaler_path: 'models/scaler.pkl'
+  encoder_path: 'models/label_encoder.pkl'
 
 # Server Settings
 server:
