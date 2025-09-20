@@ -91,7 +91,7 @@ export const VisualizationPanel = () => {
         <Card className="quantum-panel">
           <div className="space-y-4">
             <h4 className="font-semibold">Accuracy vs Epochs</h4>
-            <div className="h-48">
+            <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={mockTrainingData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -129,7 +129,7 @@ export const VisualizationPanel = () => {
         <Card className="quantum-panel">
           <div className="space-y-4">
             <h4 className="font-semibold">Loss vs Epochs</h4>
-            <div className="h-48">
+            <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={mockLossData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -169,7 +169,7 @@ export const VisualizationPanel = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="font-semibold flex items-center">
-              Parameter Reduction Analysis
+              Parameter Reduction
             </h4>
             <div className="text-sm text-muted-foreground">
               65% reduction achieved
@@ -194,22 +194,14 @@ export const VisualizationPanel = () => {
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "hsl(var(--card))",
+                    backgroundColor: "hsl(0, 0.00%, 88.60%)",
                     border: "1px solid hsl(var(--border))",
-                    borderRadius: "8px"
+                    borderRadius: "8px",
+                    color: "black",
+                    opacity: 1
                   }}
                   formatter={(value) => [`${value} parameters`, 'Count']}
                 />
-                {/* <RechartsLegend
-                  layout="horizontal"
-                  align="center"
-                  verticalAlign="bottom"
-                  wrapperStyle={{ paddingBottom: '10px' }}
-                  payload={[
-                    { value: 'Classical Model', type: 'rect', color: 'hsl(var(--primary))' },
-                    { value: 'Quantum Model', type: 'rect', color: 'hsl(var(--secondary))' }
-                  ]}
-                /> */}
                 <Bar dataKey="params" name="Parameters">
                   {mockParamsData.map((entry, index) => (
                     <Cell
