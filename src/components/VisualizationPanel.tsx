@@ -1,7 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { Volume2, FileText } from "lucide-react";
+import { Volume2, FileText, BarChart3 } from "lucide-react";
+import { BarChart, Bar, Cell, XAxis as RechartsXAxis, YAxis as RechartsYAxis, CartesianGrid as RechartsCartesianGrid, Tooltip as RechartsTooltip, Legend as RechartsLegend } from "recharts";
+import { memo, useMemo } from "react";
 
 const mockTrainingData = [
   { epoch: 1, classical: 0.45, quantum: 0.52 },
@@ -25,7 +27,31 @@ const mockLossData = [
   { epoch: 8, classical: 0.12, quantum: 0.11 },
 ];
 
-export const VisualizationPanel = () => {
+const mockParamsData = [
+  { name: 'Classical Model', params: 1200 },
+  { name: 'Quantum Model', params: 420 },
+];
+
+const CustomBarShape = ({ x, y, width, height, index }: { x: number; y: number; width: number; height: number; index: number }) => {
+  return (
+    <rect
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      fill={index === 0 ? "hsl(var(--primary))" : "hsl(var(--secondary))"}
+      rx="4"
+    />
+  );
+};
+
+export const VisualizationPanel = memo(() => {
+  // Static waveform heights for better performance (no Math.random() on every render)
+  const waveformHeights = useMemo(() =>
+    [45, 72, 38, 65, 89, 34, 78, 56, 91, 42, 67, 83, 29, 74, 58, 86,
+     41, 69, 92, 37, 75, 53, 88, 46, 71, 35, 79, 61, 84, 48, 76, 39],
+  []);
+
   return (
     <div className="space-y-4">
       {/* Waveform Visualization */}
@@ -40,17 +66,17 @@ export const VisualizationPanel = () => {
               Duration: 3.24s | Sample Rate: 44.1kHz
             </div>
           </div>
-          
+
           <div className="h-32 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-lg border border-primary/20 flex items-center justify-center">
             <div className="flex items-center space-x-1">
-              {Array.from({ length: 64 }).map((_, i) => (
+              {waveformHeights.map((height, i) => (
                 <div
                   key={i}
-                  className="bg-primary/60 animate-quantum-pulse"
+                  className="bg-primary/60 animate-quantum-pulse animate-optimized"
                   style={{
                     width: '2px',
-                    height: `${Math.random() * 80 + 20}px`,
-                    animationDelay: `${i * 50}ms`,
+                    height: `${height}px`,
+                    animationDelay: `${i * 100}ms`,
                   }}
                 />
               ))}
@@ -68,41 +94,43 @@ export const VisualizationPanel = () => {
       </Card>
 
       {/* Training Charts */}
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid md:grid-cols-3 gap-4">
         <Card className="quantum-panel">
           <div className="space-y-4">
             <h4 className="font-semibold">Accuracy vs Epochs</h4>
-            <div className="h-48">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={mockTrainingData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="epoch" stroke="hsl(var(--muted-foreground))" />
-                  <YAxis stroke="hsl(var(--muted-foreground))" />
-                  <Tooltip 
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "8px"
-                    }}
-                  />
-                  <Legend />
-                  <Line 
-                    type="monotone" 
-                    dataKey="classical" 
-                    stroke="hsl(var(--primary))" 
-                    strokeWidth={2}
-                    name="Classical"
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="quantum" 
-                    stroke="hsl(var(--secondary))" 
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    name="Quantum"
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+            <div className="h-64">
+              <LineChart width={400} height={240} data={mockTrainingData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="epoch" stroke="hsl(var(--muted-foreground))" />
+                <YAxis stroke="hsl(var(--muted-foreground))" />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "8px"
+                  }}
+                />
+                <Legend />
+                <Line
+                  type="monotone"
+                  dataKey="classical"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth={2}
+                  name="Classical"
+                  dot={false}
+                  activeDot={{ r: 4 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="quantum"
+                  stroke="hsl(var(--secondary))"
+                  strokeWidth={2}
+                  strokeDasharray="5 5"
+                  name="Quantum"
+                  dot={false}
+                  activeDot={{ r: 4 }}
+                />
+              </LineChart>
             </div>
           </div>
         </Card>
@@ -110,47 +138,100 @@ export const VisualizationPanel = () => {
         <Card className="quantum-panel">
           <div className="space-y-4">
             <h4 className="font-semibold">Loss vs Epochs</h4>
-            <div className="h-48">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={mockLossData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="epoch" stroke="hsl(var(--muted-foreground))" />
-                  <YAxis stroke="hsl(var(--muted-foreground))" />
-                  <Tooltip 
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "8px"
-                    }}
-                  />
-                  <Legend />
-                  <Line 
-                    type="monotone" 
-                    dataKey="classical" 
-                    stroke="hsl(var(--primary))" 
-                    strokeWidth={2}
-                    name="Classical"
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="quantum" 
-                    stroke="hsl(var(--secondary))" 
-                    strokeWidth={2}
-                    strokeDasharray="5 5"
-                    name="Quantum"
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+            <div className="h-64">
+              <LineChart width={400} height={240} data={mockLossData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="epoch" stroke="hsl(var(--muted-foreground))" />
+                <YAxis stroke="hsl(var(--muted-foreground))" />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "8px"
+                  }}
+                />
+                <Legend />
+                <Line
+                  type="monotone"
+                  dataKey="classical"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth={2}
+                  name="Classical"
+                  dot={false}
+                  activeDot={{ r: 4 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="quantum"
+                  stroke="hsl(var(--secondary))"
+                  strokeWidth={2}
+                  strokeDasharray="5 5"
+                  name="Quantum"
+                  dot={false}
+                  activeDot={{ r: 4 }}
+                />
+              </LineChart>
             </div>
           </div>
         </Card>
+
+		{/* Parameter Drop Visualization */}
+		<Card className="quantum-panel">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h4 className="font-semibold flex items-center">
+              Parameter Reduction
+            </h4>
+            <div className="text-sm text-muted-foreground">
+              65% reduction achieved
+            </div>
+          </div>
+
+          <div className="h-64">
+            <BarChart width={400} height={240} data={mockParamsData} margin={{ top: 20, right: 30, left: 20, bottom: 10 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <XAxis
+                dataKey="name"
+                stroke="hsl(var(--muted-foreground))"
+                angle={0}
+                textAnchor="middle"
+                height={40}
+                interval={0}
+              />
+              <YAxis
+                stroke="hsl(var(--muted-foreground))"
+                label={{ value: 'Parameters', angle: -90, position: 'insideLeft' }}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: "hsl(0, 0.00%, 88.60%)",
+                  border: "1px solid hsl(var(--border))",
+                  borderRadius: "8px",
+                  color: "black",
+                  opacity: 1
+                }}
+                formatter={(value) => [`${value} parameters`, 'Count']}
+              />
+              <Bar dataKey="params" name="Parameters">
+                {mockParamsData.map((entry, index) => (
+                  <Cell
+                    key={`cell-${index}`}
+                    fill={index === 0 ? "hsl(var(--primary))" : "hsl(var(--secondary))"}
+                  />
+                ))}
+              </Bar>
+            </BarChart>
+          </div>
+        </div>
+      </Card>
+
       </div>
 
-      {/* Metrics Panel */}
+      {/* Original Demo Metrics Panel */}
       <Card className="quantum-panel">
         <div className="space-y-4">
           <h4 className="font-semibold">📊 Demo Metrics</h4>
-          
+
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             <div className="space-y-1">
               <div className="text-2xl font-bold text-primary">20</div>
@@ -182,4 +263,6 @@ export const VisualizationPanel = () => {
       </Card>
     </div>
   );
-};
+});
+
+VisualizationPanel.displayName = 'VisualizationPanel';

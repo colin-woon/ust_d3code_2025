@@ -2,61 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
-/* QuantumBae Design System - Quantum Computing Inspired Colors & Effects */
+/* QuantumBaes Design System - Quantum Computing Inspired Colors & Effects */
 
 @layer base {
   :root {
     /* Quantum Dark Theme */
-    --background: 222 47% 4%;
+    --background: 0 0% 0%;
     --foreground: 200 100% 95%;
 
-    /* Quantum Cards & Surfaces */
-    --card: 222 47% 6%;
+    /* Quantum Cards & Surfaces - Glass Effect */
+    --card: 0 0% 6% / 0.15;
     --card-foreground: 200 100% 95%;
-    --card-quantum: 222 47% 8%;
+    --card-quantum: 0 0% 8% / 0.2;
 
-    --popover: 222 47% 6%;
+    --popover: 0 0% 6% / 0.2;
     --popover-foreground: 200 100% 95%;
 
-    /* Quantum Primary - Electric Cyan */
-    --primary: 195 100% 50%;
-    --primary-foreground: 222 47% 4%;
-    --primary-glow: 195 100% 60%;
+    /* Quantum Primary - Electric Orange */
+    --primary: 25 100% 60%;
+    --primary-foreground: 0 0% 4%;
+    --primary-glow: 25 100% 70%;
 
-    /* Quantum Secondary - Electric Purple */
-    --secondary: 262 83% 58%;
+    /* Quantum Secondary - Electric Amber */
+    --secondary: 45 100% 65%;
     --secondary-foreground: 200 100% 95%;
-    --secondary-glow: 262 83% 68%;
+    --secondary-glow: 45 100% 75%;
 
-    /* Quantum Accent - Electric Blue */
-    --accent: 217 100% 55%;
+    /* Quantum Accent - Electric Red-Orange */
+    --accent: 15 100% 60%;
     --accent-foreground: 200 100% 95%;
 
     /* Muted Quantum Tones */
-    --muted: 222 47% 10%;
+    --muted: 0 0% 10% / 0.3;
     --muted-foreground: 200 20% 70%;
 
     /* Status Colors - Quantum Enhanced */
-    --success: 142 76% 50%;
-    --success-foreground: 222 47% 4%;
+    --success: 120 76% 50%;
+    --success-foreground: 0 0% 4%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 200 100% 95%;
 
     /* Quantum Borders & Inputs */
-    --border: 222 47% 15%;
-    --input: 222 47% 12%;
-    --ring: 195 100% 50%;
+    --border: 0 0% 15%;
+    --input: 0 0% 12%;
+    --ring: 25 100% 60%;
 
     /* Quantum Gradients */
-    --gradient-quantum: linear-gradient(135deg, hsl(195 100% 50%), hsl(262 83% 58%));
-    --gradient-neural: linear-gradient(90deg, hsl(195 100% 50%), hsl(217 100% 55%));
-    --gradient-circuit: linear-gradient(45deg, hsl(195 100% 50% / 0.1), hsl(262 83% 58% / 0.1));
+    --gradient-quantum: linear-gradient(135deg, hsl(25 100% 60%), hsl(45 100% 65%));
+    --gradient-neural: linear-gradient(90deg, hsl(25 100% 60%), hsl(15 100% 60%));
+    --gradient-circuit: linear-gradient(45deg, hsl(25 100% 60% / 0.1), hsl(45 100% 65% / 0.1));
 
     /* Quantum Shadows & Glows */
-    --shadow-quantum: 0 0 30px hsl(195 100% 50% / 0.3);
-    --shadow-neural: 0 0 20px hsl(262 83% 58% / 0.4);
-    --glow-primary: 0 0 20px hsl(195 100% 50% / 0.6);
-    --glow-secondary: 0 0 20px hsl(262 83% 58% / 0.6);
+    --shadow-quantum: 0 0 30px hsl(25 100% 60% / 0.3);
+    --shadow-neural: 0 0 20px hsl(45 100% 65% / 0.4);
+    --glow-primary: 0 0 20px hsl(25 100% 60% / 0.6);
+    --glow-secondary: 0 0 20px hsl(45 100% 65% / 0.6);
 
     --radius: 0.75rem;
 
@@ -127,13 +127,16 @@
 }
 
 @layer components {
-  /* Quantum UI Components */
+  /* Quantum UI Components - Glass Effect */
   .quantum-panel {
-    @apply bg-card border border-border rounded-lg p-6 relative overflow-hidden;
+    @apply border border-border/30 rounded-lg p-6 relative overflow-hidden;
     background: linear-gradient(135deg, hsl(var(--card)), hsl(var(--card-quantum)));
-    box-shadow: var(--shadow-quantum);
+    box-shadow: var(--shadow-quantum), 0 8px 32px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    will-change: transform;
+    transform: translateZ(0);
   }
-  
+
   .quantum-panel::before {
     content: '';
     @apply absolute inset-0 opacity-5;
@@ -141,9 +144,23 @@
     pointer-events: none;
   }
 
+  /* Glass Card Effect */
+  .glass-card {
+    @apply border border-white/10 rounded-lg;
+    background: rgba(0, 0, 0, 0.15);
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    will-change: transform;
+    transform: translateZ(0);
+  }
+
   .neural-glow {
     @apply transition-all duration-300;
     box-shadow: var(--glow-primary);
+    /* Add GPU acceleration for smooth hover effects */
+    will-change: box-shadow;
+    transform: translateZ(0);
   }
 
   .neural-glow:hover {
@@ -151,12 +168,18 @@
   }
 
   .confidence-bar {
-    @apply bg-muted rounded-full h-2 overflow-hidden;
+    @apply rounded-full h-2 overflow-hidden;
+    background: rgba(255, 255, 255, 0.1);
+    will-change: transform;
+    transform: translateZ(0);
   }
 
   .confidence-fill {
     @apply h-full rounded-full transition-all duration-500 ease-out;
     background: var(--gradient-neural);
+    /* Add GPU acceleration for smooth width transitions */
+    will-change: width;
+    transform: translateZ(0);
   }
 
   .quantum-border {
@@ -165,7 +188,7 @@
   }
 
   .circuit-grid {
-    background-image: 
+    background-image:
       linear-gradient(hsl(var(--border) / 0.3) 1px, transparent 1px),
       linear-gradient(90deg, hsl(var(--border) / 0.3) 1px, transparent 1px);
     background-size: 20px 20px;
@@ -173,5 +196,25 @@
 
   .quantum-text-glow {
     text-shadow: 0 0 10px hsl(var(--primary) / 0.6);
+  }
+
+  /* Performance optimized animation class */
+  .animate-optimized {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+  }
+
+  /* Reduce motion for users who prefer it */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-quantum-pulse,
+    .animate-spin,
+    .animate-pulse {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
   }
 }

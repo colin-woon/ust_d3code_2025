@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Play, RotateCcw, Activity } from "lucide-react";
-import { useState } from "react";
+import { useState, memo } from "react";
 
 interface ModelPanelProps {
   type: "classical" | "quantum";
@@ -11,16 +11,22 @@ interface ModelPanelProps {
   confidence: number;
   prediction: "REAL" | "FAKE" | "PROCESSING" | "READY";
   isRunning?: boolean;
+  error?: string;
+  processingTime?: number;
+  isMock?: boolean;
 }
 
-export const ModelPanel = ({ 
-  type, 
-  modelName, 
-  params, 
-  size, 
-  confidence, 
-  prediction, 
-  isRunning = false 
+export const ModelPanel = memo(({
+  type,
+  modelName,
+  params,
+  size,
+  confidence,
+  prediction,
+  isRunning = false,
+  error,
+  processingTime,
+  isMock = false
 }: ModelPanelProps) => {
   const [localRunning, setLocalRunning] = useState(isRunning);
 
@@ -60,11 +66,17 @@ export const ModelPanel = ({
             <span className="text-muted-foreground">Size:</span>
             <span className="font-mono">{size}</span>
           </div>
+          {processingTime && (
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Time:</span>
+              <span className="font-mono">{processingTime}ms</span>
+            </div>
+          )}
         </div>
 
         <div className="flex space-x-2">
-          <Button 
-            size="sm" 
+          <Button
+            size="sm"
             variant={isQuantum ? "secondary" : "default"}
             onClick={handleRun}
             disabled={localRunning}
@@ -90,8 +102,8 @@ export const ModelPanel = ({
               <span className="text-sm font-mono">{confidence}%</span>
             </div>
             <div className="confidence-bar">
-              <div 
-                className="confidence-fill" 
+              <div
+                className="confidence-fill"
                 style={{ width: `${confidence}%` }}
               />
             </div>
@@ -100,7 +112,15 @@ export const ModelPanel = ({
           <div className="text-center">
             <div className={`text-xl font-bold ${getPredictionColor()}`}>
               {prediction}
+              {isMock && (
+                <span className="ml-2 text-xs text-muted-foreground">(demo)</span>
+              )}
             </div>
+            {error && (
+              <div className="text-xs text-destructive mt-1">
+                {error}
+              </div>
+            )}
           </div>
         </div>
 
@@ -125,4 +145,6 @@ export const ModelPanel = ({
       </div>
     </Card>
   );
-};
+});
+
+ModelPanel.displayName = 'ModelPanel';

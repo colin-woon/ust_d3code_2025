@@ -1,0 +1,25 @@
+# QuantumBaes Model Configuration
+models:
+  classical:
+    path: "models/classical_model.pt"  # Path to your classical model .pt file
+    name: "Shallow CNN / Logistic"
+    params: "1.2K"
+    size: "0.8 MB"
+
+  quantum:
+    path: "models/quantum_model.pt"    # Path to your quantum model .pt file
+    name: "Variational Quantum Classifier"
+    params: "420 (effective)"
+    size: "0.25 MB (pruned)"
+
+# Server Settings
+server:
+  host: "0.0.0.0"
+  port: 5000
+  debug: true
+
+# Audio Processing
+audio:
+  max_duration: 30  # seconds
+  sample_rate: 16000
+  supported_formats: ["wav", "mp3", "m4a", "flac"]

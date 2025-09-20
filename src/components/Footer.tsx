@@ -3,7 +3,7 @@ import { Github, Users, Lock } from "lucide-react";
 
 export const Footer = () => {
   return (
-    <footer className="border-t border-border bg-card/30 backdrop-blur-sm">
+    <footer className="border-t border-border bg-card/80" style={{ willChange: 'transform', transform: 'translateZ(0)' }}>
       <div className="container mx-auto px-6 py-6">
         <div className="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0">
           <div className="flex items-center space-x-4 text-sm text-muted-foreground">
@@ -28,7 +28,7 @@ export const Footer = () => {
 
         <div className="mt-4 pt-4 border-t border-border text-center">
           <p className="text-sm text-muted-foreground">
-            <span className="font-semibold text-primary">QuantumBae:</span> Lighter, Smarter Models with Quantum Training
+            <span className="font-semibold text-primary">QuantumBaes:</span> Lighter, Smarter Models with Quantum Training
           </p>
           <p className="text-xs text-muted-foreground mt-1">
             Demonstrating quantum advantage in model compression for real-time deepfake detection
