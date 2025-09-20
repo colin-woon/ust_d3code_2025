@@ -11,12 +11,12 @@ export const Header = () => {
             <h1 className="text-2xl font-bold quantum-text-glow">
               QuantumBae
             </h1>
-            <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
+            {/* <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full">
               v0.1-hackathon
-            </span>
+            </span> */}
           </div>
-          
-          <nav className="hidden md:flex items-center space-x-6">
+
+          {/* <nav className="hidden md:flex items-center space-x-6">
             <Button variant="ghost" size="sm" className="neural-glow">
               <Info className="w-4 h-4 mr-2" />
               About
@@ -29,7 +29,7 @@ export const Header = () => {
               <Settings className="w-4 h-4 mr-2" />
               Settings
             </Button>
-          </nav>
+          </nav> */}
         </div>
       </div>
     </header>
