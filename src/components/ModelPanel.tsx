@@ -68,10 +68,10 @@ export const ModelPanel = memo(({
             <span className="text-muted-foreground">Size:</span>
             <span className="font-mono">{size}</span>
           </div>
-          {processingTime && (
+          {!!processingTime && (
             <div className="flex justify-between">
               <span className="text-muted-foreground">Time:</span>
-              <span className="font-mono">{processingTime}ms</span>
+              <span className="font-mono">{processingTime.toFixed(2)}ms</span>
             </div>
           )}
         </div>
