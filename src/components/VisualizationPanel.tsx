@@ -94,43 +94,47 @@ export const VisualizationPanel = memo(() => {
       </Card>
 
       {/* Training Charts */}
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid lg:grid-cols-3 gap-4">
         <Card className="quantum-panel">
           <div className="space-y-4">
             <h4 className="font-semibold">Accuracy vs Epochs</h4>
             <div className="h-64">
-              <LineChart width={400} height={240} data={mockTrainingData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="epoch" stroke="hsl(var(--muted-foreground))" />
-                <YAxis stroke="hsl(var(--muted-foreground))" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "hsl(var(--card))",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "8px"
-                  }}
-                />
-                <Legend />
-                <Line
-                  type="monotone"
-                  dataKey="classical"
-                  stroke="hsl(var(--primary))"
-                  strokeWidth={2}
-                  name="Classical"
-                  dot={false}
-                  activeDot={{ r: 4 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="quantum"
-                  stroke="hsl(var(--secondary))"
-                  strokeWidth={2}
-                  strokeDasharray="5 5"
-                  name="Quantum"
-                  dot={false}
-                  activeDot={{ r: 4 }}
-                />
-              </LineChart>
+              <ResponsiveContainer width="100%" height="100%" debounce={200}>
+                <LineChart data={mockTrainingData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="epoch" stroke="hsl(var(--muted-foreground))" />
+                  <YAxis stroke="hsl(var(--muted-foreground))" />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px"
+                    }}
+                  />
+                  <Legend />
+                  <Line
+                    type="monotone"
+                    dataKey="classical"
+                    stroke="hsl(var(--primary))"
+                    strokeWidth={2}
+                    name="Classical"
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="quantum"
+                    stroke="hsl(var(--secondary))"
+                    strokeWidth={2}
+                    strokeDasharray="5 5"
+                    name="Quantum"
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
             </div>
           </div>
         </Card>
@@ -139,38 +143,42 @@ export const VisualizationPanel = memo(() => {
           <div className="space-y-4">
             <h4 className="font-semibold">Loss vs Epochs</h4>
             <div className="h-64">
-              <LineChart width={400} height={240} data={mockLossData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="epoch" stroke="hsl(var(--muted-foreground))" />
-                <YAxis stroke="hsl(var(--muted-foreground))" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "hsl(var(--card))",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "8px"
-                  }}
-                />
-                <Legend />
-                <Line
-                  type="monotone"
-                  dataKey="classical"
-                  stroke="hsl(var(--primary))"
-                  strokeWidth={2}
-                  name="Classical"
-                  dot={false}
-                  activeDot={{ r: 4 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="quantum"
-                  stroke="hsl(var(--secondary))"
-                  strokeWidth={2}
-                  strokeDasharray="5 5"
-                  name="Quantum"
-                  dot={false}
-                  activeDot={{ r: 4 }}
-                />
-              </LineChart>
+              <ResponsiveContainer width="100%" height="100%" debounce={200}>
+                <LineChart data={mockLossData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="epoch" stroke="hsl(var(--muted-foreground))" />
+                  <YAxis stroke="hsl(var(--muted-foreground))" />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px"
+                    }}
+                  />
+                  <Legend />
+                  <Line
+                    type="monotone"
+                    dataKey="classical"
+                    stroke="hsl(var(--primary))"
+                    strokeWidth={2}
+                    name="Classical"
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="quantum"
+                    stroke="hsl(var(--secondary))"
+                    strokeWidth={2}
+                    strokeDasharray="5 5"
+                    name="Quantum"
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
             </div>
           </div>
         </Card>
@@ -188,39 +196,41 @@ export const VisualizationPanel = memo(() => {
           </div>
 
           <div className="h-64">
-            <BarChart width={400} height={240} data={mockParamsData} margin={{ top: 20, right: 30, left: 20, bottom: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis
-                dataKey="name"
-                stroke="hsl(var(--muted-foreground))"
-                angle={0}
-                textAnchor="middle"
-                height={40}
-                interval={0}
-              />
-              <YAxis
-                stroke="hsl(var(--muted-foreground))"
-                label={{ value: 'Parameters', angle: -90, position: 'insideLeft' }}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "hsl(0, 0.00%, 88.60%)",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "8px",
-                  color: "black",
-                  opacity: 1
-                }}
-                formatter={(value) => [`${value} parameters`, 'Count']}
-              />
-              <Bar dataKey="params" name="Parameters">
-                {mockParamsData.map((entry, index) => (
-                  <Cell
-                    key={`cell-${index}`}
-                    fill={index === 0 ? "hsl(var(--primary))" : "hsl(var(--secondary))"}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
+            <ResponsiveContainer width="100%" height="100%" debounce={200}>
+              <BarChart data={mockParamsData} margin={{ top: 20, right: 30, left: 20, bottom: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis
+                  dataKey="name"
+                  stroke="hsl(var(--muted-foreground))"
+                  angle={0}
+                  textAnchor="middle"
+                  height={40}
+                  interval={0}
+                />
+                <YAxis
+                  stroke="hsl(var(--muted-foreground))"
+                  label={{ value: 'Parameters', angle: -90, position: 'insideLeft' }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "hsl(0, 0.00%, 88.60%)",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "8px",
+                    color: "black",
+                    opacity: 1
+                  }}
+                  formatter={(value) => [`${value} parameters`, 'Count']}
+                />
+                <Bar dataKey="params" name="Parameters" isAnimationActive={false}>
+                  {mockParamsData.map((entry, index) => (
+                    <Cell
+                      key={`cell-${index}`}
+                      fill={index === 0 ? "hsl(var(--primary))" : "hsl(var(--secondary))"}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
       </Card>
