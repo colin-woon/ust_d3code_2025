@@ -19,6 +19,9 @@ from flask_cors import CORS
 from werkzeug.utils import secure_filename
 import time
 import traceback
+import pandas as pd
+from core.model_def import HybridModel, ClassicalCNN # Add this
+import joblib # Add this
 
 # Load configuration
 def load_config():
@@ -36,27 +39,46 @@ models = {}
 
 class ModelWrapper:
     """Simple wrapper for PyTorch models"""
-    def __init__(self, model_path, model_name):
+    def __init__(self, model_path, model_name, model_type):
         self.model_path = model_path
         self.model_name = model_name
+        self.model_type = model_type # To know which model class to use
         self.model = None
         self.is_loaded = False
+        self.scaler = None
+        self.label_encoder = None
 
     def load(self):
         """Load the PyTorch model"""
         try:
-            if os.path.exists(self.model_path):
-                print(f"Loading {self.model_name} from {self.model_path}")
-                self.model = torch.load(self.model_path, map_location='cpu')
-                self.model.eval()
-                self.is_loaded = True
-                print(f"✅ {self.model_name} loaded successfully")
+            input_size = 42  # This is based on the feature extraction process
+
+            if self.model_type == 'quantum':
+                n_qubits = 4
+                n_layers = 3
+                classical_model_path = config['models']['classical']['path']
+                self.model = HybridModel(classical_model_path, input_size, n_qubits, n_layers)
+                self.model.load_state_dict(torch.load(self.model_path, map_location='cpu'))
+
+            elif self.model_type == 'classical':
+                self.model = ClassicalCNN(input_size)
+                self.model.load_state_dict(torch.load(self.model_path, map_location='cpu'))
+
             else:
-                print(f"⚠️  Model file not found: {self.model_path}")
-                print(f"   Using mock predictions for {self.model_name}")
-                self.is_loaded = False
+                raise ValueError(f"Unknown model type for loading: {self.model_type}")
+
+            self.model.eval()
+
+            # Load the scaler and encoder
+            self.scaler = joblib.load(config['artifacts']['scaler_path'])
+            self.label_encoder = joblib.load(config['artifacts']['encoder_path'])
+
+            self.is_loaded = True
+            print(f"✅ [{self.model_type}] {self.model_name} and artifacts loaded successfully")
+
         except Exception as e:
             print(f"❌ Error loading {self.model_name}: {str(e)}")
+            traceback.print_exc()
             self.is_loaded = False
 
     def predict(self, audio_features):
@@ -66,73 +88,110 @@ class ModelWrapper:
             confidence = np.random.uniform(0.82, 0.95)
             prediction = "REAL" if confidence > 0.85 else "FAKE"
             return {
-                'confidence': round(confidence * 100),
                 'prediction': prediction,
+                'confidence': {'fake_percentage': round((1-confidence)*100, 2), 'real_percentage': round(confidence*100, 2)},
                 'mock': True
             }
 
         try:
             with torch.no_grad():
-                # TODO: Replace this with your actual model inference
-                # This is where your teammate's model logic goes
+                outputs = self.model(input_tensor).squeeze()
+                predicted_segments = (outputs > 0.5).int().cpu().numpy()
+                segment_labels = self.label_encoder.inverse_transform(predicted_segments)
 
-                # For now, return mock prediction
-                confidence = np.random.uniform(0.82, 0.95)
-                prediction = "REAL" if confidence > 0.85 else "FAKE"
+                if len(segment_labels) == 0:
+                     return {'prediction': 'Uncertain', 'confidence': 0, 'details': 'No segments processed'}
+
+                unique, counts = np.unique(segment_labels, return_counts=True)
+                prediction_counts = dict(zip(unique, counts))
+                final_prediction = max(prediction_counts, key=prediction_counts.get)
+
+                total_segments = len(segment_labels)
+                fake_segments = prediction_counts.get('Fake', 0)
+                real_segments = prediction_counts.get('Real', 0)
+
+                confidence = {
+                    'fake_percentage': round((fake_segments / total_segments) * 100, 2),
+                    'real_percentage': round((real_segments / total_segments) * 100, 2),
+                }
 
                 return {
-                    'confidence': round(confidence * 100),
-                    'prediction': prediction,
+                    'prediction': final_prediction,
+                    'confidence': confidence,
+                    'segment_predictions': segment_labels.tolist(),
                     'mock': False
                 }
+
         except Exception as e:
             print(f"Error during prediction: {str(e)}")
-            # Fallback to mock prediction
-            confidence = np.random.uniform(0.82, 0.95)
-            prediction = "REAL" if confidence > 0.85 else "FAKE"
-            return {
-                'confidence': round(confidence * 100),
-                'prediction': prediction,
-                'mock': True,
-                'error': str(e)
-            }
+            traceback.print_exc()
+            return {'prediction': 'Error', 'mock': True, 'error': str(e)}
 
-def preprocess_audio(audio_path):
-    """Preprocess audio file for model input"""
+def segment_and_extract_features_for_inference(audio, sr=16000):
+    """Extracts features from audio segments, mirrors training script."""
+    segment_samples = int(2.0 * sr)
+    step_samples = int(0.25 * sr)
+    segments = [audio[i:i+segment_samples] for i in range(0, len(audio) - segment_samples + 1, step_samples)]
+    features = []
+
+    for segment in segments:
+        if len(segment) < segment_samples:
+            continue
+
+        mfccs = librosa.feature.mfcc(y=segment, sr=sr, n_mfcc=13)
+        chroma = librosa.feature.chroma_stft(y=segment, sr=sr)
+        spectral_centroid = librosa.feature.spectral_centroid(y=segment, sr=sr)
+        spectral_bandwidth = librosa.feature.spectral_bandwidth(y=segment, sr=sr)
+        rolloff = librosa.feature.spectral_rolloff(y=segment, sr=sr)
+        zero_crossing_rate = librosa.feature.zero_crossing_rate(y=segment)
+
+        feature_dict = {
+            'mfcc_mean': np.mean(mfccs, axis=1), 'mfcc_std': np.std(mfccs, axis=1),
+            'chroma': np.mean(chroma, axis=1), 'spectral_centroid': np.mean(spectral_centroid),
+            'spectral_bandwidth': np.mean(spectral_bandwidth), 'rolloff': np.mean(rolloff),
+            'zero_crossing_rate': np.mean(zero_crossing_rate)
+        }
+        features.append(feature_dict)
+    return features
+
+def preprocess_audio(audio_path, scaler):
+    """Preprocesses a single audio file for inference exactly like the training script."""
     try:
-        # Load audio with librosa
         audio, sr = librosa.load(
-            audio_path,
-            sr=config['audio']['sample_rate'],
-            duration=config['audio']['max_duration']
+            audio_path, sr=config['audio'].get('sample_rate', 16000), mono=True
         )
+        features = segment_and_extract_features_for_inference(audio, sr)
 
-        # TODO: Add your specific preprocessing here
-        # Examples:
-        # - Extract MFCC features
-        # - Convert to mel-spectrogram
-        # - Normalize audio
+        if not features:
+            print("Warning: No features extracted from audio file.")
+            return None
 
-        # For now, return basic features
-        mfccs = librosa.feature.mfcc(y=audio, sr=sr, n_mfcc=13)
-        return mfccs.T  # Shape: (time, features)
+        df = pd.concat([
+            pd.DataFrame([f['mfcc_mean'] for f in features]),
+            pd.DataFrame([f['mfcc_std'] for f in features]),
+            pd.DataFrame([f['chroma'] for f in features]),
+            pd.DataFrame([[f['spectral_centroid'], f['spectral_bandwidth'],
+                          f['rolloff'], f['zero_crossing_rate']] for f in features])
+        ], axis=1)
+
+        X = scaler.transform(df)
+        X_tensor = torch.FloatTensor(X).unsqueeze(1)
+        return X_tensor
 
     except Exception as e:
         print(f"Error preprocessing audio: {str(e)}")
+        traceback.print_exc()
         return None
 
 # Initialize models
 def initialize_models():
-    """Load all models from config"""
+    """Load all models from config."""
     print("🚀 Initializing QuantumBaes models...")
-
     for model_type, model_config in config['models'].items():
         model_path = model_config['path']
         model_name = model_config['name']
-
-        models[model_type] = ModelWrapper(model_path, model_name)
+        models[model_type] = ModelWrapper(model_path, model_name, model_type)
         models[model_type].load()
-
     print(f"📊 Loaded {len(models)} models")
 
 # API Routes
@@ -167,13 +226,15 @@ def predict(model_type):
         temp_path = f'/tmp/{filename}'
         audio_file.save(temp_path)
 
-        # Preprocess audio
-        audio_features = preprocess_audio(temp_path)
-        if audio_features is None:
+        model_wrapper = models[model_type]
+        if not model_wrapper.is_loaded:
+            return jsonify({'error': f'Model "{model_type}" is not loaded'}), 500
+
+        audio_tensor = preprocess_audio(temp_path, model_wrapper.scaler)
+        if audio_tensor is None:
             return jsonify({'error': 'Failed to process audio file'}), 400
 
-        # Run prediction
-        result = models[model_type].predict(audio_features)
+        result = model_wrapper.predict(audio_tensor)
 
         # Add timing info
         processing_time = round((time.time() - start_time) * 1000)  # ms
@@ -212,16 +273,27 @@ def predict_both():
         temp_path = f'/tmp/{filename}'
         audio_file.save(temp_path)
 
-        # Preprocess audio once
-        audio_features = preprocess_audio(temp_path)
-        if audio_features is None:
+        # Preprocess audio once using the scaler from the first available loaded model
+        # (Since both models use the same scaler, we can pick either)
+        primary_model_type = 'quantum' if 'quantum' in models else 'classical'
+        if primary_model_type not in models or not models[primary_model_type].is_loaded:
+             return jsonify({'error': 'No models are loaded to perform preprocessing'}), 500
+
+        scaler = models[primary_model_type].scaler
+        audio_tensor = preprocess_audio(temp_path, scaler)
+
+        if audio_tensor is None:
+            os.remove(temp_path)
             return jsonify({'error': 'Failed to process audio file'}), 400
 
-        # Run both models
+        # Run both models on the single preprocessed tensor
         results = {}
         for model_type in ['classical', 'quantum']:
             if model_type in models:
-                result = models[model_type].predict(audio_features)
+                model_wrapper = models[model_type]
+                if not model_wrapper.is_loaded: continue
+
+                result = model_wrapper.predict(audio_tensor)
                 result['model_name'] = config['models'][model_type]['name']
                 results[model_type] = result
 
@@ -231,7 +303,6 @@ def predict_both():
 
         # Cleanup temp file
         os.remove(temp_path)
-
         return jsonify(results)
 
     except Exception as e:
