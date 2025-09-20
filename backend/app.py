@@ -291,16 +291,22 @@ def predict_both():
         results = {}
         for model_type in ['classical', 'quantum']:
             if model_type in models:
+                model_start_time = time.time()
                 model_wrapper = models[model_type]
-                if not model_wrapper.is_loaded: continue
+                
+                # Skip if model is not loaded
+                if not model_wrapper.is_loaded: 
+                    # Optionally add a placeholder if needed
+                    # results[model_type] = {'prediction': 'Not Loaded', 'mock': True}
+                    continue
 
                 result = model_wrapper.predict(audio_tensor)
+                
+                # Calculate and add individual processing time
+                model_processing_time = round((time.time() - model_start_time) * 1000)
+                result['processing_time'] = model_processing_time
                 result['model_name'] = config['models'][model_type]['name']
                 results[model_type] = result
-
-        # Add timing info
-        processing_time = round((time.time() - start_time) * 1000)  # ms
-        results['processing_time'] = processing_time
 
         # Cleanup temp file
         os.remove(temp_path)
