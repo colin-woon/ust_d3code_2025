@@ -1,0 +1,144 @@
+# QuantumBaes Clean: True Quantum CNN Configuration
+# =================================================
+# Simplified configuration for True Quantum CNN only
+
+# Project Information
+project:
+  name: "QuantumBaes Clean"
+  version: "1.0.0"
+  description: "True Quantum CNN for Audio Deepfake Detection"
+
+# Model Configuration - True Quantum Only
+model:
+  type: "true_quantum"
+
+  # Input/Output specifications
+  input_features: 64        # Audio feature dimensions (8x8 for CNN)
+  n_classes: 2             # Binary classification: REAL vs FAKE
+
+  # True Quantum parameters
+  n_qubits: 6              # Optimized number of qubits for efficiency
+  q_depth: 2               # Quantum circuit depth
+  target_reduction: 0.8    # 80% parameter reduction target
+  quantum_compression_ratio: 50
+
+# Training Configuration
+training:
+  # Hardware - CPU optimized for M1 Pro
+  device: "cpu"
+  batch_size: 512          # Large batch size for M1 Pro efficiency
+  num_workers: 10          # Use all CPU cores
+  pin_memory: false
+
+  # Training hyperparameters
+  epochs: 30
+  learning_rate: 0.001
+  quantum_lr: 0.0005       # Quantum-specific learning rate
+  weight_decay: 0.0001
+
+  # Training settings
+  validation_split: 0.2
+  grad_clip_norm: 5.0
+
+  # Scheduler
+  scheduler:
+    type: "step"
+    step_size: 20
+    gamma: 0.8
+
+# Data Configuration
+data:
+  # Data paths
+  data_dir: "data/release_in_the_wild"
+  cache_dir: "cache"
+
+  # Audio processing
+  sample_rate: 16000
+  max_audio_length: 5.0
+
+  # Feature extraction
+  features:
+    n_mfcc: 40
+    n_fft: 2048
+    hop_length: 512
+    max_length: 400
+    extract_spectral: true
+    extract_chroma: true
+    extract_contrast: true
+    extract_rms: true
+    statistical_features: true
+
+  # Data loading
+  cache_features: true
+  use_balanced_sampling: true
+  sample_multiplier: 1.0
+
+# Data Augmentation
+augmentation:
+  enabled: true
+  use_advanced: true
+
+  gaussian_noise:
+    min_amplitude: 0.001
+    max_amplitude: 0.02
+    probability: 0.5
+
+  time_stretch:
+    min_rate: 0.92
+    max_rate: 1.08
+    probability: 0.4
+
+  pitch_shift:
+    min_semitones: -0.8
+    max_semitones: 0.8
+    probability: 0.4
+
+  shift:
+    min_shift: -0.05
+    max_shift: 0.05
+    probability: 0.3
+
+  gain:
+    min_gain_db: -3
+    max_gain_db: 3
+    probability: 0.3
+
+# Loss Configuration
+loss:
+  type: "weighted_bce"
+  pos_weight: 1.69         # Dataset imbalance ratio
+  quantum_regularization: false
+  quantum_reg_weight: 0.0
+
+# Validation
+validation:
+  validate_quantum_advantage: true
+  quantum_advantage_thresholds:
+    min_parameter_reduction: 0.7
+    target_parameter_reduction: 0.8
+    min_performance_ratio: 0.90
+
+# Logging and Output
+logging:
+  level: "INFO"
+  console_output: true
+  log_file: "true_quantum.log"
+  track_experiments: true
+  experiment_dir: "experiments"
+  save_model_checkpoints: true
+  checkpoint_frequency: 5
+
+# Output Configuration
+output:
+  output_dir: "output"
+  save_best_model: true
+  model_format: "pytorch"
+  export_for_production: true
+  save_training_plots: true
+  save_confusion_matrix: true
+
+# Hardware Optimization - M1 Pro Specific
+hardware:
+  torch_threads: 10        # Use all M1 Pro cores
+  memory_limit_gb: 16      # M1 Pro unified memory
+  quantum_device_fallback: true
