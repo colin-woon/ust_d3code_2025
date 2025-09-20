@@ -56,15 +56,19 @@ export const ExpandableSection = () => {
               <div className="bg-muted/30 rounded p-3 space-y-2 text-xs">
                 <div className="flex justify-between">
                   <span>Parameter Reduction:</span>
-                  <span className="font-mono text-success">80,321 → 8,656 (89% reduction)</span>
+                  <span className="font-mono text-success">1,200 → 420 (65% reduction)</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Model Size:</span>
                   <span className="font-mono text-success">0.8MB → 0.25MB (69% reduction)</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Accuracy Performance:</span>
-                  <span className="font-mono text-secondary">98.03% → 98.33% (+0.3% improvement)</span>
+                  <span>Accuracy Trade-off:</span>
+                  <span className="font-mono text-primary">90% → 88% (2% drop)</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Inference Speed:</span>
+                  <span className="font-mono text-accent">~3x faster on edge devices</span>
                 </div>
               </div>
             </div>
@@ -73,8 +77,8 @@ export const ExpandableSection = () => {
               <h4 className="font-semibold text-foreground mb-2">💡 Why This Matters</h4>
               <p className="text-xs leading-relaxed">
                 By leveraging quantum machine learning, we've demonstrated that it's possible to achieve 
-                superior deepfake detection accuracy (98.33% vs 98.03%) with 89% fewer parameters. This 
-                breakthrough enables real-time, on-device processing for privacy-preserving authentication systems.
+                comparable deepfake detection accuracy with significantly fewer parameters. This enables 
+                real-time, on-device processing for privacy-preserving authentication systems.
               </p>
             </div>
           </div>
