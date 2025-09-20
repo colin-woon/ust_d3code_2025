@@ -1,0 +1,171 @@
+/**
+ * React hook for managing model predictions
+ */
+import { useState, useCallback } from 'react';
+import { apiClient, PredictionResult, BatchPredictionResult } from '@/services/apiClient';
+
+export interface ModelState {
+  confidence: number;
+  prediction: 'REAL' | 'FAKE' | 'PROCESSING' | 'READY';
+  isRunning: boolean;
+  error?: string;
+  processingTime?: number;
+  isMock?: boolean;
+}
+
+export interface UseModelReturn {
+  classicalData: ModelState;
+  quantumData: ModelState;
+  isBackendHealthy: boolean;
+  runSinglePrediction: (audioFile: File, modelType: 'classical' | 'quantum') => Promise<void>;
+  runBothPredictions: (audioFile: File) => Promise<void>;
+  runDemoPredict: () => Promise<void>;
+  checkBackendHealth: () => Promise<void>;
+  resetStates: () => void;
+}
+
+const initialState: ModelState = {
+  confidence: 0,
+  prediction: 'READY',
+  isRunning: false,
+};
+
+export const useModel = (): UseModelReturn => {
+  const [classicalData, setClassicalData] = useState<ModelState>(initialState);
+  const [quantumData, setQuantumData] = useState<ModelState>(initialState);
+  const [isBackendHealthy, setIsBackendHealthy] = useState(false);
+
+  const updateModelState = useCallback((
+    modelType: 'classical' | 'quantum',
+    updates: Partial<ModelState>
+  ) => {
+    const setter = modelType === 'classical' ? setClassicalData : setQuantumData;
+    setter(prev => ({ ...prev, ...updates }));
+  }, []);
+
+  const checkBackendHealth = useCallback(async () => {
+    try {
+      await apiClient.healthCheck();
+      setIsBackendHealthy(true);
+    } catch (error) {
+      console.warn('Backend not available:', error);
+      setIsBackendHealthy(false);
+    }
+  }, []);
+
+  const runSinglePrediction = useCallback(async (
+    audioFile: File,
+    modelType: 'classical' | 'quantum'
+  ) => {
+    updateModelState(modelType, {
+      isRunning: true,
+      prediction: 'PROCESSING',
+      error: undefined,
+    });
+
+    try {
+      const result: PredictionResult = await apiClient.predict(audioFile, modelType);
+
+      updateModelState(modelType, {
+        confidence: result.confidence,
+        prediction: result.prediction,
+        isRunning: false,
+        processingTime: result.processing_time,
+        isMock: result.mock,
+        error: undefined,
+      });
+
+    } catch (error) {
+      console.error(`${modelType} prediction error:`, error);
+      updateModelState(modelType, {
+        isRunning: false,
+        prediction: 'READY',
+        error: error instanceof Error ? error.message : 'Prediction failed',
+      });
+    }
+  }, [updateModelState]);
+
+  const runBothPredictions = useCallback(async (audioFile: File) => {
+    // Set both models to running state
+    setClassicalData(prev => ({
+      ...prev,
+      isRunning: true,
+      prediction: 'PROCESSING',
+      error: undefined,
+    }));
+
+    setQuantumData(prev => ({
+      ...prev,
+      isRunning: true,
+      prediction: 'PROCESSING',
+      error: undefined,
+    }));
+
+    try {
+      const results: BatchPredictionResult = await apiClient.predictBoth(audioFile);
+
+      // Update classical model
+      if (results.classical) {
+        setClassicalData({
+          confidence: results.classical.confidence,
+          prediction: results.classical.prediction,
+          isRunning: false,
+          processingTime: results.classical.processing_time,
+          isMock: results.classical.mock,
+          error: undefined,
+        });
+      }
+
+      // Update quantum model
+      if (results.quantum) {
+        setQuantumData({
+          confidence: results.quantum.confidence,
+          prediction: results.quantum.prediction,
+          isRunning: false,
+          processingTime: results.quantum.processing_time,
+          isMock: results.quantum.mock,
+          error: undefined,
+        });
+      }
+
+    } catch (error) {
+      console.error('Batch prediction error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Prediction failed';
+
+      setClassicalData(prev => ({
+        ...prev,
+        isRunning: false,
+        prediction: 'READY',
+        error: errorMessage,
+      }));
+
+      setQuantumData(prev => ({
+        ...prev,
+        isRunning: false,
+        prediction: 'READY',
+        error: errorMessage,
+      }));
+    }
+  }, []);
+
+  const runDemoPredict = useCallback(async () => {
+    const mockAudioFile = apiClient.createMockAudioFile();
+    await runBothPredictions(mockAudioFile);
+  }, [runBothPredictions]);
+
+  const resetStates = useCallback(() => {
+    setClassicalData(initialState);
+    setQuantumData(initialState);
+  }, []);
+
+  return {
+    classicalData,
+    quantumData,
+    isBackendHealthy,
+    runSinglePrediction,
+    runBothPredictions,
+    runDemoPredict,
+    checkBackendHealth,
+    resetStates,
+  };
+};

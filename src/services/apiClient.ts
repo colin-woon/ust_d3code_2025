@@ -1,0 +1,163 @@
+/**
+ * QuantumBaes API Client
+ * Simple service to communicate with the Flask backend
+ */
+
+const API_BASE_URL = 'http://localhost:5000';
+
+export interface PredictionResult {
+  confidence: number;
+  prediction: 'REAL' | 'FAKE';
+  processing_time: number;
+  model_type: string;
+  model_name: string;
+  mock?: boolean;
+  error?: string;
+}
+
+export interface BatchPredictionResult {
+  classical: PredictionResult;
+  quantum: PredictionResult;
+  processing_time: number;
+}
+
+export interface ModelInfo {
+  name: string;
+  params: string;
+  size: string;
+  path: string;
+  loaded: boolean;
+  exists: boolean;
+}
+
+export interface ModelsResponse {
+  [key: string]: ModelInfo;
+}
+
+export interface HealthResponse {
+  status: string;
+  message: string;
+  models_loaded: {
+    [key: string]: boolean;
+  };
+}
+
+class ApiClient {
+  private baseUrl: string;
+
+  constructor(baseUrl: string = API_BASE_URL) {
+    this.baseUrl = baseUrl;
+  }
+
+  /**
+   * Health check - verify backend is running
+   */
+  async healthCheck(): Promise<HealthResponse> {
+    const response = await fetch(`${this.baseUrl}/`);
+    if (!response.ok) {
+      throw new Error(`Health check failed: ${response.statusText}`);
+    }
+    return response.json();
+  }
+
+  /**
+   * Get information about available models
+   */
+  async getModels(): Promise<ModelsResponse> {
+    const response = await fetch(`${this.baseUrl}/models`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch models: ${response.statusText}`);
+    }
+    return response.json();
+  }
+
+  /**
+   * Predict using a single model (classical or quantum)
+   */
+  async predict(audioFile: File, modelType: 'classical' | 'quantum'): Promise<PredictionResult> {
+    const formData = new FormData();
+    formData.append('audio', audioFile);
+
+    const response = await fetch(`${this.baseUrl}/predict/${modelType}`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: response.statusText }));
+      throw new Error(`Prediction failed: ${errorData.error || response.statusText}`);
+    }
+
+    return response.json();
+  }
+
+  /**
+   * Predict using both models for comparison
+   */
+  async predictBoth(audioFile: File): Promise<BatchPredictionResult> {
+    const formData = new FormData();
+    formData.append('audio', audioFile);
+
+    const response = await fetch(`${this.baseUrl}/predict/both`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: response.statusText }));
+      throw new Error(`Batch prediction failed: ${errorData.error || response.statusText}`);
+    }
+
+    return response.json();
+  }
+
+  /**
+   * Create a mock audio file for demo purposes
+   */
+  createMockAudioFile(): File {
+    // Create a simple WAV file with silence
+    const sampleRate = 16000;
+    const duration = 2; // 2 seconds
+    const numSamples = sampleRate * duration;
+
+    // Create WAV header
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
+
+    // WAV header
+    const writeString = (offset: number, string: string) => {
+      for (let i = 0; i < string.length; i++) {
+        view.setUint8(offset + i, string.charCodeAt(i));
+      }
+    };
+
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeString(36, 'data');
+    view.setUint32(40, numSamples * 2, true);
+
+    // Fill with silence (or add some noise for demo)
+    for (let i = 0; i < numSamples; i++) {
+      const noise = (Math.random() - 0.5) * 0.1; // Very quiet noise
+      view.setInt16(44 + i * 2, noise * 32767, true);
+    }
+
+    const blob = new Blob([buffer], { type: 'audio/wav' });
+    return new File([blob], 'demo_audio.wav', { type: 'audio/wav' });
+  }
+}
+
+// Export singleton instance
+export const apiClient = new ApiClient();
+
+// Export class for custom instances
+export default ApiClient;
