@@ -116,7 +116,7 @@ const Index = () => {
             />
 
             {/* Expandable Technical Section */}
-            <ExpandableSection />
+            {/* <ExpandableSection /> */}
           </main>
 
           <Footer />
