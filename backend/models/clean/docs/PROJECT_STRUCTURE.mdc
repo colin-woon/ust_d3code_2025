@@ -1,0 +1,283 @@
+# QuantumBaes Project Structure Documentation
+
+## 📁 Complete File Organization
+
+```
+quantumbaes/
+├── 📄 main.py                          # Main execution script
+├── 📄 requirements.txt                 # Project dependencies  
+├── 📄 setup.py                         # Package installation
+├── 📄 README.md                        # Project documentation
+├── 📄 Makefile                         # Development commands
+├── 📄 .gitignore                       # Git ignore rules
+├── 📄 PROJECT_STRUCTURE.md            # This file
+│
+├── 📂 config/                          # Configuration management
+│   ├── 📄 __init__.py
+│   └── 📄 config.yaml                  # Main configuration file
+│
+├── 📂 src/                             # Source code
+│   ├── 📄 __init__.py
+│   │
+│   ├── 📂 models/                      # Model architectures
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 quantum_layers.py        # Quantum components (TorchQuantum)
+│   │   ├── 📄 classical_models.py     # Classical CNN architectures
+│   │   ├── 📄 hybrid_model.py         # Quantum-classical hybrid
+│   │   └── 📄 losses.py               # Custom loss functions (Focal, etc.)
+│   │
+│   ├── 📂 data/                        # Data processing pipeline
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 dataset.py              # PyTorch Dataset classes
+│   │   ├── 📄 preprocessing.py        # Audio feature extraction
+│   │   └── 📄 augmentation.py         # Audio augmentation strategies
+│   │
+│   ├── 📂 training/                    # Training pipeline
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 trainer.py              # Main training orchestration
+│   │   ├── 📄 evaluator.py            # Model evaluation & metrics
+│   │   └── 📄 callbacks.py            # Training callbacks (EarlyStopping, etc.)
+│   │
+│   └── 📂 utils/                       # Utility functions
+│       ├── 📄 __init__.py
+│       ├── 📄 config_utils.py         # Configuration management
+│       ├── 📄 file_utils.py           # File I/O operations
+│       ├── 📄 model_utils.py          # Model saving/loading
+│       └── 📄 diagnostics.py          # System diagnostics
+│
+├── 📂 data/                            # Data storage (user creates)
+│   └── 📂 KAGGLE/
+│       └── 📂 AUDIO/
+│           ├── 📂 REAL/               # Real audio files
+│           └── 📂 FAKE/               # Fake audio files
+│
+└── 📂 output/                          # Generated outputs (auto-created)
+    ├── 📂 models/                      # Saved models
+    ├── 📂 logs/                        # Training logs
+    ├── 📂 plots/                       # Visualization plots
+    ├── 📂 checkpoints/                 # Training checkpoints
+    └── 📂 predictions/                 # Prediction results
+```
+
+## 🔧 Component Responsibilities
+
+### 📄 `main.py` - Application Entry Point
+- **Purpose**: Command-line interface and workflow orchestration
+- **Features**:
+  - Argument parsing for different modes (train/evaluate/diagnose)
+  - Configuration loading and override handling
+  - Training pipeline execution
+  - Model evaluation interface
+  - System diagnostics runner
+
+### 📂 `config/` - Configuration Management
+- **`config.yaml`**: Central configuration file with all hyperparameters
+- **Sections**:
+  - Model parameters (quantum settings, architecture)
+  - Training parameters (optimizer, scheduler, epochs)
+  - Data parameters (paths, augmentation, preprocessing)
+  - Output and logging configuration
+
+### 📂 `src/models/` - Model Architectures
+- **`quantum_layers.py`**: TorchQuantum-based quantum circuits
+  - `OptimizedQuantumLayer`: RX/RY/RZ + CNOT gates
+  - `QuantumParameterGenerator`: U3/CU3 gate implementation
+  - `AdvancedMappingNetwork`: Quantum-to-classical parameter mapping
+
+- **`classical_models.py`**: Classical CNN components
+  - `EnhancedClassicalCNN`: Deep CNN with attention and residual connections
+  - `TemporalAttention`: Multi-head attention for audio features
+  - `ConvBlock`: Modular convolutional blocks
+
+- **`hybrid_model.py`**: Quantum-classical integration
+  - `EnhancedQTCNN_Deepfake`: Main hybrid model
+  - Quantum parameter generation and application
+  - Hybrid output fusion strategies
+
+- **`losses.py`**: Custom loss functions
+  - `FocalLoss`: Addresses class imbalance
+  - `WeightedBCELoss`: Alternative loss function
+
+### 📂 `src/data/` - Data Processing Pipeline
+- **`preprocessing.py`**: Audio feature extraction
+  - Enhanced multi-feature extraction (MFCC, spectral, chroma, contrast)
+  - Feature normalization and padding
+  - File path scanning and validation
+
+- **`augmentation.py`**: Audio augmentation
+  - audiomentations integration with version compatibility
+  - Fallback numpy-based augmentation
+  - Class balancing through augmentation
+
+- **`dataset.py`**: PyTorch Dataset implementation
+  - `EnhancedAudioDataset`: Main dataset class with augmentation
+  - Data loader creation and configuration
+  - Class balancing strategies
+
+### 📂 `src/training/` - Training Infrastructure
+- **`trainer.py`**: Main training orchestration
+  - `QuantumBaesTrainer`: Complete training pipeline manager
+  - Cross-validation support
+  - Optimizer and scheduler setup
+
+- **`evaluator.py`**: Model evaluation
+  - Comprehensive metrics calculation (accuracy, AUC, F1, etc.)
+  - Cross-validation utilities
+  - Performance comparison tools
+
+- **`callbacks.py`**: Training callbacks
+  - `EarlyStopping`: Prevent overfitting
+  - `ModelCheckpoint`: Save best models
+  - `MetricsLogger`: Track training progress
+
+### 📂 `src/utils/` - Support Utilities
+- **`config_utils.py`**: Configuration management
+  - YAML loading with validation
+  - Dot notation access to nested configs
+  - Command-line override support
+
+- **`model_utils.py`**: Model persistence
+  - Model saving with comprehensive metadata
+  - Model loading and reconstruction
+  - Production export utilities
+
+- **`file_utils.py`**: File I/O operations
+  - Directory management
+  - JSON serialization helpers
+  - Data manifest creation
+
+- **`diagnostics.py`**: System troubleshooting
+  - Dependency checking
+  - Compatibility verification
+  - Integration testing
+
+## 🚀 Usage Workflows
+
+### 1. New User Setup
+```bash
+# Clone and setup
+git clone <repo>
+cd quantumbaes
+make quickstart
+
+# Add your data
+cp your_audio_files/* data/KAGGLE/AUDIO/REAL/
+cp fake_audio_files/* data/KAGGLE/AUDIO/FAKE/
+
+# Verify setup
+make diagnose
+make status
+```
+
+### 2. Training Workflows
+
+#### Standard Training
+```bash
+python main.py --train
+```
+
+#### Safe Mode (Compatibility Issues)
+```bash
+python main.py --safe
+```
+
+#### Custom Configuration
+```bash
+python main.py --train --config my_config.yaml --epochs 50 --device cuda
+```
+
+#### Classical-Only Training
+```bash
+python main.py --train --no-quantum --no-augmentation
+```
+
+### 3. Evaluation Workflows
+```bash
+# Show saved models
+python main.py --summary
+
+# Evaluate specific model
+python main.py --evaluate --model output/models/best_model.pkl
+
+# Compare all models
+python main.py --summary
+```
+
+### 4. Development Workflows
+```bash
+# System check
+make diagnose
+
+# Quick test training
+make train-quick
+
+# Development setup
+make install-dev
+make test
+```
+
+## 🔄 Data Flow Architecture
+
+1. **Configuration Loading** (`config_utils.py`)
+   - Load YAML config
+   - Apply command-line overrides
+   - Validate parameters
+
+2. **Data Pipeline** (`data/`)
+   - Scan audio files → Extract features → Apply augmentation → Create datasets
+
+3. **Model Creation** (`models/`)
+   - Create quantum circuit → Setup classical CNN → Combine into hybrid
+
+4. **Training Loop** (`training/`)
+   - Train epoch → Evaluate → Apply callbacks → Save best model
+
+5. **Output Management** (`utils/`)
+   - Save models with metadata → Create reports → Export for production
+
+## 🎯 Key Design Principles
+
+### Separation of Concerns
+- **Models**: Pure architecture definitions
+- **Data**: Independent preprocessing pipeline
+- **Training**: Reusable training logic
+- **Utils**: Cross-cutting concerns
+
+### Configuration-Driven
+- Single YAML file controls all behavior
+- Command-line overrides for common parameters
+- Environment-specific configurations possible
+
+### Error Resilience
+- Multiple fallback strategies at each level
+- Graceful degradation when dependencies missing
+- Comprehensive diagnostic tools
+
+### Production Ready
+- Model export for deployment
+- Metadata tracking for reproducibility
+- Performance monitoring and comparison
+
+## 🛠️ Extension Points
+
+### Adding New Models
+1. Create new model class in `src/models/`
+2. Register in factory function
+3. Add configuration parameters
+
+### Adding New Loss Functions
+1. Implement in `src/models/losses.py`
+2. Register in `get_loss_function()`
+3. Add to configuration options
+
+### Adding New Augmentations
+1. Implement in `src/data/augmentation.py`
+2. Add configuration parameters
+3. Update augmentation pipeline
+
+### Adding New Evaluation Metrics
+1. Implement in `src/training/evaluator.py`
+2. Add to evaluation reports
+3. Update visualization tools
+
+This modular design makes it easy to experiment with different components while maintaining a stable, production-ready codebase.
