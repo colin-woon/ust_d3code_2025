@@ -3,6 +3,8 @@
  * Simple service to communicate with the Flask backend
  */
 
+import { GuardianResult, GuardianHealthStatus } from '../types/guardian';
+
 const API_BASE_URL = 'http://localhost:5000';
 
 // Backend response interface
@@ -243,6 +245,37 @@ class ApiClient {
 
     const blob = new Blob([buffer], { type: 'audio/wav' });
     return new File([blob], 'demo_audio.wav', { type: 'audio/wav' });
+  }
+
+  /**
+   * Analyze conversation for scam patterns using Guardian
+   */
+  async analyzeConversation(audioFile: File): Promise<GuardianResult> {
+    const formData = new FormData();
+    formData.append('audio', audioFile);
+
+    const response = await fetch(`${this.baseUrl}/api/guardian/analyze`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: response.statusText }));
+      throw new Error(`Guardian analysis failed: ${errorData.error || response.statusText}`);
+    }
+
+    return response.json();
+  }
+
+  /**
+   * Check health status of Guardian services
+   */
+  async checkGuardianHealth(): Promise<GuardianHealthStatus> {
+    const response = await fetch(`${this.baseUrl}/api/guardian/health`);
+
+    // Even if not healthy (503), we still want to get the status details
+    const data = await response.json();
+    return data;
   }
 }
 

@@ -27,3 +27,19 @@ audio:
   max_duration: 30  # seconds
   sample_rate: 16000
   supported_formats: ["wav", "mp3", "m4a", "flac"]
+
+# Guardian Configuration
+guardian:
+  trust_weights:
+    voice: 0.6      # Weight for voice authentication score
+    content: 0.4    # Weight for content analysis score
+
+  ollama:
+    base_url: "http://localhost:11434"
+    model: "gemma3:1b"  # Options: phi3:mini, qwen2.5:1.5b, gemma:2b
+    timeout: 30         # Seconds
+
+  whisper:
+    model_size: "base"  # Options: tiny, base, small, medium, large
+    language: "en"
+    device: "cpu"       # Options: cpu, cuda

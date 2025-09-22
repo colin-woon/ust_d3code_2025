@@ -3,10 +3,11 @@ import { ControlPanel } from "@/components/ControlPanel";
 import { ModelPanel } from "@/components/ModelPanel";
 import { VisualizationPanel } from "@/components/VisualizationPanel";
 import { ExpandableSection } from "@/components/ExpandableSection";
+import { GuardianPanel } from "@/components/GuardianPanel";
 import { Footer } from "@/components/Footer";
 import VenomBeam from "@/components/ui/venom-beam";
 import { useModel } from "@/hooks/useModel";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 const Index = () => {
   const {
@@ -20,10 +21,19 @@ const Index = () => {
     checkBackendHealth,
   } = useModel();
 
+  // State for the uploaded audio file
+  const [currentAudioFile, setCurrentAudioFile] = useState<File | null>(null);
+
   // Check backend health on component mount
   useEffect(() => {
     checkBackendHealth();
   }, [checkBackendHealth]);
+
+  // Handle audio upload
+  const handleAudioUpload = async (file: File) => {
+    setCurrentAudioFile(file);
+    await runBothPredictions(file);
+  };
 
   return (
     <>
@@ -47,7 +57,7 @@ const Index = () => {
             {/* Control Panel */}
             <ControlPanel
               onRunDemo={runDemoPredict}
-              onAudioUpload={runBothPredictions}
+              onAudioUpload={handleAudioUpload}
               isBackendHealthy={isBackendHealthy}
             />
 
@@ -108,6 +118,14 @@ const Index = () => {
                 </div>
               </div>
             )}
+
+            {/* Guardian Analysis Panel */}
+            <GuardianPanel
+              audioFile={currentAudioFile}
+              onAnalysisComplete={(result) => {
+                console.log('Guardian analysis complete:', result);
+              }}
+            />
 
             {/* Central Visualization */}
             <VisualizationPanel

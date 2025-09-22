@@ -24,6 +24,20 @@ from core.model_def import HybridModel, ClassicalCNN # Add this
 import joblib # Add this
 import json # Add this
 
+# Guardian imports
+from guardian import (
+    create_stt_processor,
+    create_llm_analyzer,
+    create_trust_calculator
+)
+
+# Global guardian components (lazy initialized)
+guardian_components = {
+    'stt_processor': None,
+    'llm_analyzer': None,
+    'trust_calculator': None
+}
+
 # Load configuration
 def load_config():
     with open('config.yaml', 'r') as f:
@@ -369,6 +383,177 @@ def list_models():
             'exists': os.path.exists(model_wrapper.model_path)
         }
     return jsonify(model_info)
+
+@app.route('/api/guardian/analyze', methods=['POST'])
+def analyze_conversation():
+    """
+    Analyze conversation for scam patterns using STT and LLM.
+    Combines with voice authentication score for composite trust score.
+    """
+    overall_start_time = time.time()
+
+    try:
+        # Validate audio file
+        if 'audio' not in request.files:
+            return jsonify({'error': 'No audio file provided'}), 400
+
+        audio_file = request.files['audio']
+        if audio_file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+
+        # Save uploaded file temporarily
+        filename = secure_filename(audio_file.filename)
+        temp_path = f'/tmp/guardian_{filename}'
+        audio_file.save(temp_path)
+
+        # Initialize guardian components if needed
+        if guardian_components['stt_processor'] is None:
+            try:
+                guardian_components['stt_processor'] = create_stt_processor(config)
+                guardian_components['llm_analyzer'] = create_llm_analyzer(config)
+                guardian_components['trust_calculator'] = create_trust_calculator(config)
+            except Exception as e:
+                os.remove(temp_path)
+                return jsonify({
+                    'error': 'Failed to initialize guardian components',
+                    'details': str(e)
+                }), 500
+
+        # Step 1: Speech-to-Text
+        stt_start = time.time()
+        try:
+            transcript_data, stt_time = guardian_components['stt_processor'].process_audio(temp_path)
+        except Exception as e:
+            os.remove(temp_path)
+            return jsonify({
+                'error': 'Speech-to-text processing failed',
+                'details': str(e)
+            }), 500
+
+        # Step 2: Get voice authentication score from deepfake model
+        voice_start = time.time()
+        voice_auth_score = 0.5  # Default
+
+        try:
+            # Use quantum model for voice authentication if available
+            if 'quantum' in models and models['quantum'].is_loaded:
+                audio_tensor = preprocess_audio(temp_path, models['quantum'].scaler)
+                if audio_tensor is not None:
+                    voice_result = models['quantum'].predict(audio_tensor)
+                    # Convert to voice auth score (higher = more authentic)
+                    voice_auth_score = voice_result['confidence']['real_percentage'] / 100.0
+        except Exception as e:
+            print(f"Warning: Failed to get voice auth score: {str(e)}")
+            # Continue with default score
+
+        voice_time = time.time() - voice_start
+
+        # Step 3: LLM Analysis
+        llm_start = time.time()
+        try:
+            llm_analysis, llm_time = guardian_components['llm_analyzer'].analyze_transcript(
+                transcript_data['text']
+            )
+        except Exception as e:
+            # LLM failed, but we can still return STT results
+            llm_analysis = {
+                'risk_score': 0.5,
+                'patterns': [],
+                'error': str(e)
+            }
+            llm_time = time.time() - llm_start
+
+        # Step 4: Calculate Trust Score
+        trust_result = guardian_components['trust_calculator'].calculate_trust_score(
+            voice_auth_score=voice_auth_score,
+            content_risk_score=llm_analysis['risk_score']
+        )
+
+        # Clean up temp file
+        os.remove(temp_path)
+
+        # Prepare response
+        total_time = time.time() - overall_start_time
+
+        response = {
+            'transcript': transcript_data['text'],
+            'transcript_segments': transcript_data.get('segments', []),
+            'trust_score': trust_result['trust_score'],
+            'voice_auth_score': voice_auth_score,
+            'content_risk_score': llm_analysis['risk_score'],
+            'risk_level': trust_result['risk_level'],
+            'explanation': trust_result['explanation'],
+            'detected_patterns': llm_analysis.get('patterns', []),
+            'processing_time': {
+                'stt_time': round(stt_time * 1000),  # ms
+                'voice_auth_time': round(voice_time * 1000),  # ms
+                'llm_time': round(llm_time * 1000),  # ms
+                'total_time': round(total_time * 1000)  # ms
+            },
+            'metadata': {
+                'filename': filename,
+                'stt_confidence': transcript_data.get('confidence', 0),
+                'language': transcript_data.get('language', 'en'),
+                'timestamp': int(time.time())
+            }
+        }
+
+        return jsonify(response)
+
+    except Exception as e:
+        print(f"Error in guardian analysis: {str(e)}")
+        traceback.print_exc()
+        # Clean up temp file if it exists
+        if 'temp_path' in locals() and os.path.exists(temp_path):
+            os.remove(temp_path)
+        return jsonify({
+            'error': 'Guardian analysis failed',
+            'details': str(e)
+        }), 500
+
+
+@app.route('/api/guardian/health', methods=['GET'])
+def guardian_health():
+    """Check health of guardian services (Ollama, Whisper)."""
+    health_status = {
+        'whisper': False,
+        'ollama': False,
+        'trust_calculator': False
+    }
+
+    try:
+        # Check Whisper
+        if guardian_components['stt_processor'] is None:
+            guardian_components['stt_processor'] = create_stt_processor(config)
+        health_status['whisper'] = True
+    except Exception as e:
+        health_status['whisper_error'] = str(e)
+
+    try:
+        # Check Ollama
+        if guardian_components['llm_analyzer'] is None:
+            guardian_components['llm_analyzer'] = create_llm_analyzer(config)
+        health_status['ollama'] = guardian_components['llm_analyzer'].check_health()
+    except Exception as e:
+        health_status['ollama_error'] = str(e)
+
+    try:
+        # Check Trust Calculator
+        if guardian_components['trust_calculator'] is None:
+            guardian_components['trust_calculator'] = create_trust_calculator(config)
+        health_status['trust_calculator'] = True
+    except Exception as e:
+        health_status['trust_calculator_error'] = str(e)
+
+    # Overall health
+    health_status['healthy'] = all([
+        health_status['whisper'],
+        health_status['ollama'],
+        health_status['trust_calculator']
+    ])
+
+    return jsonify(health_status), 200 if health_status['healthy'] else 503
+
 
 @app.route('/training-history')
 def training_history():
