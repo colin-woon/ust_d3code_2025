@@ -27,7 +27,7 @@ curl -fsSL https://ollama.com/install.sh | sh
 ollama serve
 
 # Pull a small model (choose one)
-ollama pull phi3:mini        # Recommended: 3.8GB
+ollama pull gemma3:1b        # Recommended: 3.8GB
 ollama pull qwen2.5:1.5b     # Alternative: 1.5GB
 ollama pull gemma:2b         # Alternative: 2GB
 ```
@@ -37,7 +37,7 @@ ollama pull gemma:2b         # Alternative: 2GB
 2. Install and run Ollama
 3. Open PowerShell and pull a model:
 ```powershell
-ollama pull phi3:mini
+ollama pull gemma3:1b
 ```
 
 ### 3. Verify Ollama is Running
@@ -60,7 +60,7 @@ guardian:
 
   ollama:
     base_url: "http://localhost:11434"
-    model: "phi3:mini"  # Change to your pulled model
+    model: "gemma3:1b"  # Change to your pulled model
     timeout: 30
 
   whisper:
@@ -181,7 +181,7 @@ curl http://localhost:11434/api/tags
 ollama list
 
 # Pull the configured model
-ollama pull phi3:mini
+ollama pull gemma3:1b
 ```
 
 ### Issue: "STT processing failed"
@@ -203,7 +203,7 @@ ollama pull phi3:mini
 
 2. **For Better Accuracy**:
    - Use `whisper.model_size: "small"` or `"medium"`
-   - Use `phi3:mini` for better scam detection
+   - Use `gemma3:1b` for better scam detection
 
 3. **GPU Acceleration** (if available):
    - Set `whisper.device: "cuda"` in config.yaml

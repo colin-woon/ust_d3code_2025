@@ -19,51 +19,58 @@ class LLMAnalyzer:
     """Analyzes conversation transcripts for scam patterns using local LLM."""
 
     # Scam detection prompt template
-    SCAM_DETECTION_PROMPT = """You are a security expert analyzing conversations for potential scams and fraud.
+    SCAM_DETECTION_PROMPT = """You are a meticulous security expert AI, specializing in the detection of financial and tech support scams from conversation transcripts. Your task is to analyze a given transcript, identify scam tactics, and provide a structured JSON analysis.
 
-Analyze this conversation transcript for potential scam or fraud indicators.
-Focus specifically on financial scams and tech support fraud.
+Your analysis process is as follows:
 
-Transcript:
-{transcript}
+**Step 1: Chain of Thought Analysis (Your Internal Reasoning)**
+First, formulate a step-by-step reasoning process to analyze the transcript. This is your internal monologue and will not be in the final output.
+1.  **Initial Read-Through:** Briefly summarize the conversation's purpose and participants.
+2.  **Pattern Identification:** Methodically scan the transcript for these specific scam patterns. For each potential pattern, quote the exact evidence.
+    - **Urgency/Pressure Tactics:** (e.g., "act now," "limited time," "immediately")
+    - **Unusual Money Requests:** (e.g., gift cards, wire transfers, cryptocurrency)
+    - **Authority Impersonation:** (e.g., IRS, police, bank, Microsoft, Amazon)
+    - **Remote Access Requests:** (e.g., TeamViewer, AnyDesk, LogMeIn)
+    - **Personal Information Probing:** (e.g., SSN, passwords, OTP codes, credit card details)
+    - **Threats or Intimidation:** (e.g., arrest, account closure, legal action)
+    - **"Too Good to Be True" Offers:** (e.g., lottery winnings, inheritance)
+    - **Isolation Tactics:** (e.g., "don't tell anyone," "keep this secret")
+3.  **Risk Score Rationale:** Based on the patterns found, determine a risk score between 0.0 and 1.0. Justify your score based on the quantity and severity of the indicators using this rubric:
+    - **0.0:** No indicators.
+    - **0.1-0.3:** One or two low-severity indicators.
+    - **0.4-0.6:** Multiple low-severity or one medium-severity indicator.
+    - **0.7-0.9:** Multiple medium-severity or one high-severity indicator (e.g., threats, specific money requests).
+    - **1.0:** Multiple high-severity indicators; a scam is clearly in progress.
+4.  **Final Review:** Double-check your findings to ensure they are accurate and well-supported by the evidence.
 
-Look for these specific patterns:
-1. Urgency/pressure tactics (e.g., "act now", "limited time", "immediately")
-2. Requests for money transfers (gift cards, wire transfers, cryptocurrency, Western Union)
-3. Impersonation of authorities (IRS, police, bank officials, Microsoft, Amazon)
-4. Requests for remote access (TeamViewer, AnyDesk, LogMeIn)
-5. Requests for personal information (SSN, passwords, OTP codes, credit card)
-6. Threats or intimidation (arrest, account closure, legal action)
-7. Too-good-to-be-true offers (lottery winnings, inheritance, prizes)
-8. Isolation tactics ("don't tell anyone", "keep this secret")
+**Step 2: Final JSON Output**
+After completing your internal analysis, provide your findings as a single, valid JSON object. **This should be the only thing you output.** Do not include any explanatory text before or after the JSON block.
 
-For each pattern found, provide:
-- Pattern type (from the list above)
-- Exact quote from transcript
-- Severity: low, medium, or high
-- Brief explanation of why this is suspicious
-
-Output your analysis as valid JSON only, with no additional text:
+The JSON object must follow this exact schema:
 {{
-  "risk_score": 0.0 to 1.0 (overall risk assessment),
+  "risk_score": 0.0 to 1.0 (float),
   "patterns": [
     {{
-      "type": "pattern type",
-      "evidence": "exact quote",
+      "type": "Pattern type from the list",
+      "evidence": "Exact quote from the transcript",
       "severity": "low|medium|high",
-      "explanation": "why this is suspicious"
+      "explanation": "Brief explanation of why this is suspicious"
     }}
   ]
 }}
 
-If no scam patterns are found, return:
+If no scam patterns are found, return this exact JSON:
 {{
   "risk_score": 0.0,
   "patterns": []
-}}"""
+}}
+
+**Transcript to Analyze:**
+{transcript}
+"""
 
     def __init__(self, base_url: str = "http://localhost:11434",
-                 model: str = "phi3:mini",
+                 model: str = "gemma3:1b",
                  timeout: int = 30):
         """
         Initialize LLM Analyzer.
@@ -111,7 +118,7 @@ If no scam patterns are found, return:
             models = response.json().get("models", [])
             model_names = [m.get("name", "") for m in models]
 
-            # Handle model name variations (e.g., "phi3:mini" or "phi3")
+            # Handle model name variations (e.g., "gemma3:1b" or "phi3")
             model_base = self.model.split(':')[0]
             if not any(model_base in name for name in model_names):
                 logger.warning(f"Model {self.model} not found. Available models: {model_names}")
@@ -298,6 +305,6 @@ def create_llm_analyzer(config: Dict) -> LLMAnalyzer:
     ollama_config = config.get("guardian", {}).get("ollama", {})
     return LLMAnalyzer(
         base_url=ollama_config.get("base_url", "http://localhost:11434"),
-        model=ollama_config.get("model", "phi3:mini"),
+        model=ollama_config.get("model", "gemma3:1b"),
         timeout=ollama_config.get("timeout", 30)
     )

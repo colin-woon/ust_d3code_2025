@@ -29,4 +29,7 @@ qt_model_training/venv
 qt_model_training/data
 
 requirements/
+
+.envrc
+.direnv
 *.pyc

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo, useCallback } from 'react';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,18 +14,25 @@ import {
   CheckCircle,
   XCircle,
   Mic,
-  Brain
+  Brain,
+  Activity,
+  Target,
+  Download,
+  RefreshCw
 } from "lucide-react";
 import { apiClient } from '@/services/apiClient';
 import { GuardianResult, DetectedPattern, GuardianHealthStatus } from '@/types/guardian';
 import { TrustScoreDial } from './TrustScoreDial';
+import { TranscriptSegmentViewer } from './TranscriptSegmentViewer';
+import { ProcessingMetricsPanel } from './ProcessingMetricsPanel';
+import { PatternTimelineView } from './PatternTimelineView';
 
 interface GuardianPanelProps {
   audioFile: File | null;
   onAnalysisComplete?: (result: GuardianResult) => void;
 }
 
-export const GuardianPanel = ({ audioFile, onAnalysisComplete }: GuardianPanelProps) => {
+export const GuardianPanel = memo(({ audioFile, onAnalysisComplete }: GuardianPanelProps) => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<GuardianResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,16 +44,16 @@ export const GuardianPanel = ({ audioFile, onAnalysisComplete }: GuardianPanelPr
     checkGuardianHealth();
   }, []);
 
-  const checkGuardianHealth = async () => {
+  const checkGuardianHealth = useCallback(async () => {
     try {
       const status = await apiClient.checkGuardianHealth();
       setHealthStatus(status);
     } catch (err) {
       console.error('Failed to check guardian health:', err);
     }
-  };
+  }, []);
 
-  const analyzeConversation = async () => {
+  const analyzeConversation = useCallback(async () => {
     if (!audioFile) {
       setError('Please upload an audio file first');
       return;
@@ -60,86 +67,126 @@ export const GuardianPanel = ({ audioFile, onAnalysisComplete }: GuardianPanelPr
       const analysisResult = await apiClient.analyzeConversation(audioFile);
       setResult(analysisResult);
       onAnalysisComplete?.(analysisResult);
-      setActiveTab('transcript'); // Switch to transcript tab after analysis
+      setActiveTab('overview'); // Start with overview to show trust scores
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Analysis failed');
       console.error('Guardian analysis error:', err);
     } finally {
       setIsAnalyzing(false);
     }
-  };
+  }, [audioFile, onAnalysisComplete]);
 
-  const getSeverityBadge = (severity: string) => {
-    const variants: Record<string, 'destructive' | 'default' | 'secondary'> = {
-      high: 'destructive',
-      medium: 'default',
-      low: 'secondary'
+  const exportFullAnalysis = useCallback(() => {
+    if (!result) return;
+    
+    const fullAnalysis = {
+      timestamp: new Date().toISOString(),
+      metadata: result.metadata,
+      trust_analysis: {
+        trust_score: result.trust_score,
+        voice_auth_score: result.voice_auth_score,
+        content_risk_score: result.content_risk_score,
+        risk_level: result.risk_level,
+        explanation: result.explanation
+      },
+      transcript: {
+        full_text: result.transcript,
+        segments: result.transcript_segments
+      },
+      patterns: result.detected_patterns,
+      processing_metrics: result.processing_time
     };
-    return (
-      <Badge variant={variants[severity] || 'secondary'}>
-        {severity.toUpperCase()}
-      </Badge>
-    );
-  };
+    
+    const blob = new Blob([JSON.stringify(fullAnalysis, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `guardian-analysis-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, [result]);
 
-  const highlightPatterns = (text: string, patterns: DetectedPattern[]) => {
-    if (!patterns || patterns.length === 0) return text;
+  const handleSegmentClick = useCallback((segment: any) => {
+    console.log('Segment clicked:', segment);
+    // Could implement audio playback or other segment-specific actions
+  }, []);
 
-    let highlightedText = text;
-    patterns.forEach((pattern) => {
-      if (pattern.evidence) {
-        const regex = new RegExp(`(${pattern.evidence})`, 'gi');
-        highlightedText = highlightedText.replace(
-          regex,
-          `<mark class="bg-red-500/20 text-red-600 px-1 rounded">$1</mark>`
-        );
-      }
-    });
-
-    return <div dangerouslySetInnerHTML={{ __html: highlightedText }} />;
-  };
+  const handlePatternClick = useCallback((pattern: DetectedPattern) => {
+    console.log('Pattern clicked:', pattern);
+    // Could highlight pattern in transcript or show detailed analysis
+    setActiveTab('transcript');
+  }, []);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Health Status Alert */}
       {healthStatus && !healthStatus.healthy && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>
-            Guardian services not fully operational:
-            {!healthStatus.whisper && ' Whisper unavailable.'}
-            {!healthStatus.ollama && ' Ollama not running.'}
-            {healthStatus.ollama_error && ` Please ensure Ollama is running at localhost:11434.`}
+            <div className="flex items-center justify-between">
+              <div>
+                Guardian services not fully operational:
+                {!healthStatus.whisper && ' Whisper unavailable.'}
+                {!healthStatus.ollama && ' Ollama not running.'}
+                {healthStatus.ollama_error && ` Please ensure Ollama is running at localhost:11434.`}
+              </div>
+              <Button variant="outline" size="sm" onClick={checkGuardianHealth}>
+                <RefreshCw className="w-4 h-4 mr-1" />
+                Retry
+              </Button>
+            </div>
           </AlertDescription>
         </Alert>
       )}
 
-      {/* Main Guardian Card */}
+      {/* Main Guardian Header Card */}
       <Card className="quantum-panel border-accent/30">
         <div className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <Shield className="w-5 h-5" />
-              Conversational Guardian
-            </h3>
-            <div className="flex items-center gap-2">
-              {healthStatus?.whisper && (
-                <Badge variant="outline" className="text-xs">
-                  <Mic className="w-3 h-3 mr-1" />
-                  STT Ready
-                </Badge>
-              )}
-              {healthStatus?.ollama && (
-                <Badge variant="outline" className="text-xs">
-                  <Brain className="w-3 h-3 mr-1" />
-                  LLM Ready
-                </Badge>
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="p-3 rounded-lg bg-primary/10">
+                <Shield className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold">Conversational Guardian</h2>
+                <p className="text-sm text-muted-foreground">
+                  Advanced scam pattern detection and voice authentication
+                </p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              {/* Service Status Indicators */}
+              <div className="flex flex-col gap-1">
+                {healthStatus?.whisper && (
+                  <Badge variant="outline" className="text-xs">
+                    <Mic className="w-3 h-3 mr-1" />
+                    STT Ready
+                  </Badge>
+                )}
+                {healthStatus?.ollama && (
+                  <Badge variant="outline" className="text-xs">
+                    <Brain className="w-3 h-3 mr-1" />
+                    LLM Ready
+                  </Badge>
+                )}
+              </div>
+              
+              {/* Export button (only show if there are results) */}
+              {result && (
+                <Button variant="outline" onClick={exportFullAnalysis}>
+                  <Download className="w-4 h-4 mr-2" />
+                  Export Analysis
+                </Button>
               )}
             </div>
           </div>
 
-          {/* Analysis Button */}
-          <div className="mb-4">
+          {/* Analysis Action */}
+          <div className="space-y-4">
             <Button
               onClick={analyzeConversation}
               disabled={!audioFile || isAnalyzing || !healthStatus?.healthy}
@@ -158,153 +205,157 @@ export const GuardianPanel = ({ audioFile, onAnalysisComplete }: GuardianPanelPr
                 </>
               )}
             </Button>
+
+            {/* Error Display */}
+            {error && (
+              <Alert variant="destructive">
+                <XCircle className="h-4 w-4" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
           </div>
-
-          {/* Error Display */}
-          {error && (
-            <Alert variant="destructive" className="mb-4">
-              <XCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-
-          {/* Results Display */}
-          {result && (
-            <div className="space-y-4">
-              {/* Trust Score Dial */}
-              <TrustScoreDial
-                trustScore={result.trust_score}
-                voiceAuthScore={result.voice_auth_score}
-                contentRiskScore={result.content_risk_score}
-                riskLevel={result.risk_level}
-                explanation={result.explanation}
-              />
-
-              {/* Tabs for detailed results */}
-              <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-3">
-                  <TabsTrigger value="overview">Overview</TabsTrigger>
-                  <TabsTrigger value="transcript">Transcript</TabsTrigger>
-                  <TabsTrigger value="patterns">Patterns</TabsTrigger>
-                </TabsList>
-
-                {/* Overview Tab */}
-                <TabsContent value="overview" className="space-y-4">
-                  <Card className="p-4 bg-secondary/20">
-                    <h4 className="text-sm font-medium mb-3">Analysis Summary</h4>
-                    <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div>
-                        <span className="text-muted-foreground">Processing Time:</span>
-                        <span className="ml-2 font-medium">
-                          {result.processing_time.total_time}ms
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">STT Confidence:</span>
-                        <span className="ml-2 font-medium">
-                          {Math.round(result.metadata.stt_confidence * 100)}%
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Language:</span>
-                        <span className="ml-2 font-medium uppercase">
-                          {result.metadata.language}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Patterns Found:</span>
-                        <span className="ml-2 font-medium">
-                          {result.detected_patterns.length}
-                        </span>
-                      </div>
-                    </div>
-                  </Card>
-
-                  {/* Processing Time Breakdown */}
-                  <Card className="p-4 bg-secondary/20">
-                    <h4 className="text-sm font-medium mb-3">Processing Breakdown</h4>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Speech-to-Text:</span>
-                        <span>{result.processing_time.stt_time}ms</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Voice Auth:</span>
-                        <span>{result.processing_time.voice_auth_time}ms</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">LLM Analysis:</span>
-                        <span>{result.processing_time.llm_time}ms</span>
-                      </div>
-                    </div>
-                  </Card>
-                </TabsContent>
-
-                {/* Transcript Tab */}
-                <TabsContent value="transcript">
-                  <Card className="p-4 bg-secondary/20">
-                    <div className="flex items-center justify-between mb-3">
-                      <h4 className="text-sm font-medium flex items-center gap-2">
-                        <FileText className="w-4 h-4" />
-                        Conversation Transcript
-                      </h4>
-                      {result.detected_patterns.length > 0 && (
-                        <Badge variant="destructive">
-                          {result.detected_patterns.length} Risk Patterns
-                        </Badge>
-                      )}
-                    </div>
-                    <ScrollArea className="h-[300px] w-full rounded-md border p-4">
-                      <div className="text-sm leading-relaxed">
-                        {result.detected_patterns.length > 0 ? (
-                          highlightPatterns(result.transcript, result.detected_patterns)
-                        ) : (
-                          result.transcript
-                        )}
-                      </div>
-                    </ScrollArea>
-                  </Card>
-                </TabsContent>
-
-                {/* Patterns Tab */}
-                <TabsContent value="patterns">
-                  <div className="space-y-3">
-                    {result.detected_patterns.length === 0 ? (
-                      <Card className="p-6 text-center bg-emerald-500/10 border-emerald-500/30">
-                        <CheckCircle className="w-12 h-12 text-emerald-500 mx-auto mb-3" />
-                        <p className="text-sm font-medium">No Scam Patterns Detected</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          This conversation appears to be legitimate
-                        </p>
-                      </Card>
-                    ) : (
-                      result.detected_patterns.map((pattern, index) => (
-                        <Card key={index} className="p-4 bg-secondary/20">
-                          <div className="flex items-start justify-between mb-2">
-                            <div className="flex items-center gap-2">
-                              <MessageSquareWarning className="w-4 h-4 text-amber-500" />
-                              <span className="font-medium text-sm">{pattern.type}</span>
-                            </div>
-                            {getSeverityBadge(pattern.severity)}
-                          </div>
-                          <blockquote className="border-l-2 border-amber-500 pl-3 my-2">
-                            <p className="text-sm italic text-muted-foreground">
-                              "{pattern.evidence}"
-                            </p>
-                          </blockquote>
-                          <p className="text-xs text-muted-foreground mt-2">
-                            {pattern.explanation}
-                          </p>
-                        </Card>
-                      ))
-                    )}
-                  </div>
-                </TabsContent>
-              </Tabs>
-            </div>
-          )}
         </div>
       </Card>
+
+      {/* Results Display */}
+      {result && (
+        <div className="space-y-6">
+          {/* Enhanced Trust Score Dashboard */}
+          <TrustScoreDial
+            trustScore={result.trust_score}
+            voiceAuthScore={result.voice_auth_score}
+            contentRiskScore={result.content_risk_score}
+            riskLevel={result.risk_level}
+            explanation={result.explanation}
+            sttConfidence={result.metadata.stt_confidence}
+            showDetailedBreakdown={true}
+            onExport={exportFullAnalysis}
+          />
+
+          {/* Enhanced Tabbed Interface */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="overview" className="flex items-center gap-2">
+                <Activity className="w-4 h-4" />
+                Overview
+              </TabsTrigger>
+              <TabsTrigger value="transcript" className="flex items-center gap-2">
+                <FileText className="w-4 h-4" />
+                Transcript
+              </TabsTrigger>
+              <TabsTrigger value="patterns" className="flex items-center gap-2">
+                <Target className="w-4 h-4" />
+                Patterns
+              </TabsTrigger>
+              <TabsTrigger value="metrics" className="flex items-center gap-2">
+                <Activity className="w-4 h-4" />
+                Metrics
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Overview Tab - Enhanced */}
+            <TabsContent value="overview" className="space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Quick Stats */}
+                <Card className="p-4 bg-secondary/10">
+                  <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
+                    <Activity className="w-4 h-4" />
+                    Analysis Summary
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="space-y-1">
+                      <div className="text-muted-foreground">Processing Time</div>
+                      <div className="font-medium">{result.processing_time.total_time}ms</div>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-muted-foreground">STT Confidence</div>
+                      <div className="font-medium">{Math.round(result.metadata.stt_confidence * 100)}%</div>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-muted-foreground">Language</div>
+                      <div className="font-medium uppercase">{result.metadata.language}</div>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-muted-foreground">Segments</div>
+                      <div className="font-medium">{result.transcript_segments.length}</div>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-muted-foreground">Patterns Found</div>
+                      <div className={`font-medium ${result.detected_patterns.length > 0 ? 'text-red-500' : 'text-emerald-500'}`}>
+                        {result.detected_patterns.length}
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-muted-foreground">Risk Level</div>
+                      <Badge variant={result.risk_level === 'high' ? 'destructive' : result.risk_level === 'medium' ? 'default' : 'secondary'}>
+                        {result.risk_level.toUpperCase()}
+                      </Badge>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Risk Assessment */}
+                <Card className="p-4 bg-secondary/10">
+                  <h4 className="text-sm font-medium mb-3">Risk Assessment</h4>
+                  <div className="space-y-3">
+                    {result.detected_patterns.length === 0 ? (
+                      <div className="flex items-center gap-2 text-emerald-600">
+                        <CheckCircle className="w-4 h-4" />
+                        <span className="text-sm">No risk patterns detected</span>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {result.detected_patterns.slice(0, 3).map((pattern, idx) => (
+                          <div key={idx} className="flex items-center justify-between text-sm">
+                            <span className="text-muted-foreground">{pattern.type}</span>
+                            <Badge variant={pattern.severity === 'high' ? 'destructive' : pattern.severity === 'medium' ? 'default' : 'secondary'}>
+                              {pattern.severity}
+                            </Badge>
+                          </div>
+                        ))}
+                        {result.detected_patterns.length > 3 && (
+                          <div className="text-xs text-muted-foreground">
+                            +{result.detected_patterns.length - 3} more patterns
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              </div>
+            </TabsContent>
+
+            {/* Enhanced Transcript Tab */}
+            <TabsContent value="transcript">
+              <TranscriptSegmentViewer
+                segments={result.transcript_segments}
+                patterns={result.detected_patterns}
+                onSegmentClick={handleSegmentClick}
+                showExport={true}
+              />
+            </TabsContent>
+
+            {/* Enhanced Patterns Tab */}
+            <TabsContent value="patterns">
+              <PatternTimelineView
+                patterns={result.detected_patterns}
+                segments={result.transcript_segments}
+                onPatternClick={handlePatternClick}
+              />
+            </TabsContent>
+
+            {/* New Metrics Tab */}
+            <TabsContent value="metrics">
+              <ProcessingMetricsPanel
+                processingTime={result.processing_time}
+                sttConfidence={result.metadata.stt_confidence}
+              />
+            </TabsContent>
+          </Tabs>
+        </div>
+      )}
     </div>
   );
-};
+});
+
+GuardianPanel.displayName = 'GuardianPanel';

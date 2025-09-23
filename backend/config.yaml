@@ -36,7 +36,7 @@ guardian:
 
   ollama:
     base_url: "http://localhost:11434"
-    model: "gemma3:1b"  # Options: phi3:mini, qwen2.5:1.5b, gemma:2b
+    model: "gemma3:1b"  # Options: gemma3:1b, qwen2.5:1.5b, gemma:2b
     timeout: 30         # Seconds
 
   whisper:
