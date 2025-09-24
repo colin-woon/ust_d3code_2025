@@ -309,3 +309,5 @@ export const TranscriptSegmentViewer = memo(({
 
 TranscriptSegmentViewer.displayName = 'TranscriptSegmentViewer';
 
+
+

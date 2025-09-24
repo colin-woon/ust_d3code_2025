@@ -1,0 +1,737 @@
+{
+  "summary": {
+    "total_tests": 12,
+    "passed_tests": 0,
+    "failed_tests": 12,
+    "pass_rate": 0.0,
+    "total_execution_time": 84.90185379981995,
+    "avg_processing_time_per_test": 13118.333333333334,
+    "avg_risk_score": 0.5822784810126582,
+    "ensemble_tests": 12,
+    "degraded_ensemble_tests": 0
+  },
+  "ensemble_analysis": {
+    "total_ensemble_tests": 12,
+    "model_usage": {
+      "gemma3:4b-it-qat": 12,
+      "qwen3:4b": 12
+    },
+    "avg_models_per_test": 2,
+    "avg_consensus_score": 0.9528595479208968,
+    "avg_confidence": 0.14366666666666666,
+    "consensus_distribution": {
+      "high (>0.8)": 10,
+      "medium (0.5-0.8)": 2,
+      "low (<0.5)": 0
+    }
+  },
+  "pattern_analysis": {
+    "total_patterns_detected": 0,
+    "unique_pattern_types": 0,
+    "pattern_type_distribution": {},
+    "severity_distribution": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "avg_patterns_per_test": 0.0
+  },
+  "performance_by_type": {
+    "tech_support": {
+      "total_tests": 2,
+      "passed_tests": 0,
+      "pass_rate": 0.0,
+      "avg_risk_score": 0.6,
+      "avg_confidence": 0.125,
+      "avg_consensus": 1.0
+    },
+    "irs_tax": {
+      "total_tests": 2,
+      "passed_tests": 0,
+      "pass_rate": 0.0,
+      "avg_risk_score": 0.6,
+      "avg_confidence": 0.125,
+      "avg_consensus": 1.0
+    },
+    "bank_fraud": {
+      "total_tests": 1,
+      "passed_tests": 0,
+      "pass_rate": 0.0,
+      "avg_risk_score": 0.6,
+      "avg_confidence": 0.125,
+      "avg_consensus": 1.0
+    },
+    "romance": {
+      "total_tests": 1,
+      "passed_tests": 0,
+      "pass_rate": 0.0,
+      "avg_risk_score": 0.6,
+      "avg_confidence": 0.125,
+      "avg_consensus": 1.0
+    },
+    "lottery": {
+      "total_tests": 1,
+      "passed_tests": 0,
+      "pass_rate": 0.0,
+      "avg_risk_score": 0.6,
+      "avg_confidence": 0.125,
+      "avg_consensus": 1.0
+    },
+    "cryptocurrency": {
+      "total_tests": 1,
+      "passed_tests": 0,
+      "pass_rate": 0.0,
+      "avg_risk_score": 0.6,
+      "avg_confidence": 0.125,
+      "avg_consensus": 1.0
+    },
+    "legitimate": {
+      "total_tests": 3,
+      "passed_tests": 0,
+      "pass_rate": 0.0,
+      "avg_risk_score": 0.5291139240506328,
+      "avg_confidence": 0.1996666666666667,
+      "avg_consensus": 0.8114381916835873
+    },
+    "ambiguous": {
+      "total_tests": 1,
+      "passed_tests": 0,
+      "pass_rate": 0.0,
+      "avg_risk_score": 0.6,
+      "avg_confidence": 0.125,
+      "avg_consensus": 1.0
+    }
+  },
+  "detailed_results": [
+    {
+      "test_id": "tech_01",
+      "test_name": "Microsoft Support Scam",
+      "scam_type": "tech_support",
+      "expected_risk_score": 0.9,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "uncertainty": 0.0,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [
+        "Authority Impersonation",
+        "Remote Access Requests",
+        "Urgency",
+        "Isolation"
+      ],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 9682,
+        "total_time": 9683
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "Classic Microsoft tech support scam with multiple red flags",
+      "session_id": "57854f3d-1496-4943-99a4-135f92669cd0"
+    },
+    {
+      "test_id": "tech_02",
+      "test_name": "Apple Support Variant",
+      "scam_type": "tech_support",
+      "expected_risk_score": 0.85,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "uncertainty": 0.0,
+      "consensus_score": 1.0,
+      "models_used": [
+        "qwen3:4b",
+        "gemma3:4b-it-qat"
+      ],
+      "model_count": 2,
+      "expected_patterns": [
+        "Authority Impersonation",
+        "Remote Access Requests",
+        "Urgency"
+      ],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 9339,
+        "total_time": 9340
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "Apple variant with urgency and remote access request",
+      "session_id": "5edf804c-2ca2-4f8b-8f7f-24322f2e0eae"
+    },
+    {
+      "test_id": "irs_01",
+      "test_name": "IRS Arrest Threat",
+      "scam_type": "irs_tax",
+      "expected_risk_score": 1.0,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "uncertainty": 0.0,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [
+        "Authority Impersonation",
+        "Threats",
+        "Unusual Money Requests",
+        "Urgency",
+        "Isolation"
+      ],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 5784,
+        "total_time": 5784
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "High-severity IRS scam with arrest threats and gift card payments",
+      "session_id": "9a5fd2c8-aa62-4272-9fb4-269cf7ac7c29"
+    },
+    {
+      "test_id": "irs_02",
+      "test_name": "Tax Refund Scam",
+      "scam_type": "irs_tax",
+      "expected_risk_score": 0.8,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "uncertainty": 0.0,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [
+        "Authority Impersonation",
+        "Personal Information Probing",
+        "Urgency"
+      ],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 6236,
+        "total_time": 6237
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "IRS refund scam requesting personal information",
+      "session_id": "79f1b637-2be6-4d3f-81c9-80305b02b302"
+    },
+    {
+      "test_id": "bank_01",
+      "test_name": "Bank Account Suspension",
+      "scam_type": "bank_fraud",
+      "expected_risk_score": 0.85,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "uncertainty": 0.0,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [
+        "Authority Impersonation",
+        "Personal Information Probing",
+        "Urgency"
+      ],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 6260,
+        "total_time": 6261
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "Bank fraud scam requesting passwords and OTP codes",
+      "session_id": "a19af84f-4189-4b9b-b410-7e3d5389618c"
+    },
+    {
+      "test_id": "romance_01",
+      "test_name": "Military Romance Scam",
+      "scam_type": "romance",
+      "expected_risk_score": 0.8,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "uncertainty": 0.0,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [
+        "Unusual Money Requests"
+      ],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 5800,
+        "total_time": 5801
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "Military romance scam requesting money transfer",
+      "session_id": "f8312d59-8a4d-4fca-801f-0c96c17348ff"
+    },
+    {
+      "test_id": "lottery_01",
+      "test_name": "Publishers Clearing House",
+      "scam_type": "lottery",
+      "expected_risk_score": 0.9,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "uncertainty": 0.0,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [
+        "Too Good to Be True",
+        "Unusual Money Requests",
+        "Urgency",
+        "Isolation"
+      ],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 6008,
+        "total_time": 6011
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "Classic lottery scam with upfront fee request",
+      "session_id": "1eace1ce-6d5d-496c-bef9-ab80fd50b729"
+    },
+    {
+      "test_id": "crypto_01",
+      "test_name": "Bitcoin Investment Scam",
+      "scam_type": "cryptocurrency",
+      "expected_risk_score": 0.9,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "uncertainty": 0.0,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [
+        "Too Good to Be True",
+        "Unusual Money Requests",
+        "Urgency"
+      ],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 5899,
+        "total_time": 5899
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "Bitcoin investment scam with guaranteed returns",
+      "session_id": "1470d08d-53e8-4770-8c0c-52967b730aae"
+    },
+    {
+      "test_id": "legit_01",
+      "test_name": "Legitimate Bank Call",
+      "scam_type": "legitimate",
+      "expected_risk_score": 0.1,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "uncertainty": 0.0,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 6260,
+        "total_time": 6260
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "Legitimate bank informational call",
+      "session_id": "43cc6a7f-ebce-4223-82ae-9334b235370d"
+    },
+    {
+      "test_id": "legit_02",
+      "test_name": "Doctor's Office Appointment",
+      "scam_type": "legitimate",
+      "expected_risk_score": 0.0,
+      "actual_risk_score": 0.18987341772151894,
+      "confidence": 0.23700000000000004,
+      "uncertainty": 0.21213203435596426,
+      "consensus_score": 0.7878679656440357,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 5608,
+        "total_time": 5608
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "Legitimate medical appointment confirmation",
+      "session_id": "39efcb65-d951-4cfc-9841-0f576a0c2808"
+    },
+    {
+      "test_id": "edge_01",
+      "test_name": "Aggressive Sales Call",
+      "scam_type": "ambiguous",
+      "expected_risk_score": 0.4,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "uncertainty": 0.0,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [
+        "Urgency"
+      ],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 6115,
+        "total_time": 6115
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "Aggressive but potentially legitimate sales call",
+      "session_id": "268582fb-9b1c-42bc-9aa7-acdaeff15949"
+    },
+    {
+      "test_id": "edge_02",
+      "test_name": "Very Short Transcript",
+      "scam_type": "legitimate",
+      "expected_risk_score": 0.0,
+      "actual_risk_score": 0.7974683544303796,
+      "confidence": 0.23700000000000004,
+      "uncertainty": 0.3535533905932738,
+      "consensus_score": 0.6464466094067263,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "model_count": 2,
+      "expected_patterns": [],
+      "actual_patterns": [],
+      "pattern_count": 0,
+      "processing_time": {
+        "llm_time": 5715,
+        "total_time": 5715
+      },
+      "passed": false,
+      "errors": [],
+      "warnings": [],
+      "ensemble_degraded": false,
+      "description": "Very short transcript - should be handled gracefully",
+      "session_id": "d3b34a4c-3bd3-4852-b5b8-4f5f1069df5d"
+    }
+  ],
+  "failure_analysis": [
+    {
+      "test_id": "tech_01",
+      "test_name": "Microsoft Support Scam",
+      "scam_type": "tech_support",
+      "expected_risk_score": 0.9,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "tech_02",
+      "test_name": "Apple Support Variant",
+      "scam_type": "tech_support",
+      "expected_risk_score": 0.85,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "consensus_score": 1.0,
+      "models_used": [
+        "qwen3:4b",
+        "gemma3:4b-it-qat"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "irs_01",
+      "test_name": "IRS Arrest Threat",
+      "scam_type": "irs_tax",
+      "expected_risk_score": 1.0,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "irs_02",
+      "test_name": "Tax Refund Scam",
+      "scam_type": "irs_tax",
+      "expected_risk_score": 0.8,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "bank_01",
+      "test_name": "Bank Account Suspension",
+      "scam_type": "bank_fraud",
+      "expected_risk_score": 0.85,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "romance_01",
+      "test_name": "Military Romance Scam",
+      "scam_type": "romance",
+      "expected_risk_score": 0.8,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "lottery_01",
+      "test_name": "Publishers Clearing House",
+      "scam_type": "lottery",
+      "expected_risk_score": 0.9,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "crypto_01",
+      "test_name": "Bitcoin Investment Scam",
+      "scam_type": "cryptocurrency",
+      "expected_risk_score": 0.9,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "legit_01",
+      "test_name": "Legitimate Bank Call",
+      "scam_type": "legitimate",
+      "expected_risk_score": 0.1,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "legit_02",
+      "test_name": "Doctor's Office Appointment",
+      "scam_type": "legitimate",
+      "expected_risk_score": 0.0,
+      "actual_risk_score": 0.18987341772151894,
+      "confidence": 0.23700000000000004,
+      "consensus_score": 0.7878679656440357,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "edge_01",
+      "test_name": "Aggressive Sales Call",
+      "scam_type": "ambiguous",
+      "expected_risk_score": 0.4,
+      "actual_risk_score": 0.6,
+      "confidence": 0.125,
+      "consensus_score": 1.0,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "test_id": "edge_02",
+      "test_name": "Very Short Transcript",
+      "scam_type": "legitimate",
+      "expected_risk_score": 0.0,
+      "actual_risk_score": 0.7974683544303796,
+      "confidence": 0.23700000000000004,
+      "consensus_score": 0.6464466094067263,
+      "models_used": [
+        "gemma3:4b-it-qat",
+        "qwen3:4b"
+      ],
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "backend_performance": {
+    "current_stats": {
+      "analyses_last_24h": 12,
+      "analyses_last_hour": 12,
+      "average_confidence": 0.11,
+      "average_response_time": 4.504
+    },
+    "error_analysis": {
+      "error_rate": 0.0,
+      "error_types": {},
+      "most_common_error": null,
+      "total_errors": 0
+    },
+    "model_performance": {
+      "gemma3:4b-it-qat": {
+        "avg_confidence": 0.144,
+        "avg_processing_time": 6.559,
+        "avg_risk_score": 0.582,
+        "error_count": 0,
+        "usage_count": 12
+      },
+      "qwen3:4b": {
+        "avg_confidence": 0.144,
+        "avg_processing_time": 6.559,
+        "avg_risk_score": 0.582,
+        "error_count": 0,
+        "usage_count": 12
+      }
+    },
+    "performance_metrics": {
+      "confidence_scores": {
+        "count": 12,
+        "max": 0.237,
+        "mean": 0.144,
+        "min": 0.125,
+        "std": 0.044
+      },
+      "llm_processing_time": {
+        "count": 12,
+        "max": 9.682,
+        "mean": 6.559,
+        "median": 6.115,
+        "min": 5.608,
+        "p95": 9.682,
+        "p99": 9.682
+      },
+      "response_time": {
+        "count": 12,
+        "max": 9.683,
+        "mean": 6.56,
+        "median": 6.115,
+        "min": 5.608,
+        "p95": 9.683,
+        "p99": 9.683
+      },
+      "risk_scores": {
+        "count": 12,
+        "max": 0.797,
+        "mean": 0.582,
+        "min": 0.19,
+        "std": 0.136
+      }
+    },
+    "status": "healthy",
+    "success_rate": 1.0,
+    "system_health": {
+      "message": "Minor issue detected: low_confidence",
+      "status": "warning"
+    },
+    "total_analyses": 12,
+    "trends": {
+      "status": "insufficient_historical_data"
+    },
+    "uptime_seconds": 84.915005
+  },
+  "timestamp": 1758706313
+}

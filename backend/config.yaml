@@ -34,10 +34,50 @@ guardian:
     voice: 0.6      # Weight for voice authentication score
     content: 0.4    # Weight for content analysis score
 
+  # Enhanced Multi-Model LLM Configuration (M1 Pro Optimized)
+  llm_ensemble:
+    enabled: true
+    primary_model: "gemma3:4b-it-qat"
+    validation_model: "qwen3:4b"
+
+    # Model availability and preferences (performance-optimized hierarchy)
+    models:
+      gemma3:4b-it-qat:
+        enabled: true
+        weight: 0.6
+        specialization: "general"
+        min_confidence: 0.4
+      qwen3:4b:
+        enabled: true
+        weight: 0.4
+        specialization: "complex"
+        min_confidence: 0.5
+
+    # Ensemble settings (performance-optimized)
+    consensus_threshold: 0.4  # Lower threshold for faster consensus
+    min_models_required: 1    # Allow single model fallback
+    confidence_calibration: true
+    parallel_processing: true # Enable parallel processing
+    early_exit_threshold: 0.8 # Exit early for confident results
+
+    # Fallback to fastest model
+    fallback_model: "gemma3:4b-it-qat"
+
   ollama:
     base_url: "http://localhost:11434"
-    model: "gemma3:1b"  # Options: gemma3:1b, qwen2.5:1.5b, gemma:2b
-    timeout: 30         # Seconds
+    timeout: 20         # Slightly increased to prevent timeouts
+    retry_attempts: 1   # Reduced retries
+
+    # Model-specific settings (performance-optimized hierarchy)
+    model_configs:
+      "gemma3:4b-it-qat":
+        temperature: 0.0    # Deterministic for speed
+        top_p: 0.95
+        num_predict: 200    # Further reduced
+      "qwen3:4b":
+        temperature: 0.0    # Deterministic for speed
+        top_p: 0.95
+        num_predict: 200    # Further reduced
 
   whisper:
     model_size: "base"  # Options: tiny, base, small, medium, large
