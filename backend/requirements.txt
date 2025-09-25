@@ -11,3 +11,8 @@ pennylane
 scikit-learn==1.5.1
 joblib
 pandas
+
+# Guardian dependencies
+openai-whisper>=20230918
+ollama>=0.3.0
+requests>=2.31.0

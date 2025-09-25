@@ -26,7 +26,7 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
     if (!file) return;
 
     // Validate file type
-    const validTypes = ['audio/wav', 'audio/mp3', 'audio/mpeg', 'audio/m4a', 'audio/flac'];
+    const validTypes = ['audio/wav', 'audio/mp3', 'audio/mpeg', 'audio/m4a', 'audio/flac', 'audio/mp4', 'audio/x-m4a'];
     if (!validTypes.includes(file.type)) {
       alert('Please upload a valid audio file (WAV, MP3, M4A, FLAC)');
       return;
@@ -141,7 +141,7 @@ export const ControlPanel = ({ onRunDemo, onAudioUpload, isBackendHealthy }: Con
         <input
           ref={fileInputRef}
           type="file"
-          accept="audio/*"
+          accept=".wav,.mp3,.m4a,.flac"
           onChange={handleFileUpload}
           style={{ display: 'none' }}
         />

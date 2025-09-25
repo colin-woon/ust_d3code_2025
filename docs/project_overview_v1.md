@@ -59,8 +59,6 @@ QuantumBae uses a dual-stream analysis pipeline in the browser.
 
 **Future Vision**: Turn QuantumBae into a full "communications guardian" that instantly protects against identity fraud and verbal manipulation, making private, advanced security available to all.
 
-<xaiArtifact artifact_id="8f600863-6791-422c-bd42-bd9a3cceff35" artifact_version_id="9df2a07a-9e4a-4bcd-9114-1af2e75ac500" title="QuantumBae_Overview.md" contentType="text/markdown">
-
 # Quantum-Trained Convolutional Neural Network for Deepfake Audio Detection
 
 ## QuantumBae Overview
@@ -124,5 +122,3 @@ QuantumBae uses a dual-stream analysis pipeline in the browser.
 
 ### Future Vision
 Turn QuantumBae into a full "communications guardian" that instantly protects against identity fraud and verbal manipulation, making private, advanced security available to all.
-
-</xaiArtifact>

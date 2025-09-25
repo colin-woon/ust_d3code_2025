@@ -27,3 +27,175 @@ audio:
   max_duration: 30  # seconds
   sample_rate: 16000
   supported_formats: ["wav", "mp3", "m4a", "flac"]
+
+# Guardian Configuration
+guardian:
+  # Use modern analyzer with structured output support by default
+  use_modern_analyzer: true
+  
+  # Multi-Stage Privacy-Preserving Pipeline Configuration
+  privacy_preserving_pipeline:
+    enabled: true
+    stages:
+      # Stage 1: STT (already implemented)
+      stt:
+        enabled: true
+        processor: "whisper"
+      
+      # Stage 2: Privacy Filtering (local models)
+      privacy_filter:
+        enabled: true
+        strict_mode: true  # Fail if privacy filtering fails
+        allow_fallback: true  # Allow regex fallback if LLM fails
+        
+      # Stage 3: Enhanced Analysis (cloud + local fallback)
+      enhanced_analysis:
+        enabled: true
+        prefer_cloud: true  # Use cloud models when available
+        cloud_only_for_sanitized: true  # Only send sanitized data to cloud
+  
+  # Privacy Filter Configuration (Stage 2)
+  privacy_filter:
+    enabled: true
+    primary_model: "gemma3:4b-it-qat"  # Fast local model for PII detection
+    fallback_model: "qwen3:4b"         # Backup local model
+    use_regex_fallback: true           # Use regex patterns if LLM fails
+    strict_mode: true                  # Fail pipeline if privacy filtering fails
+    analyze_privacy_impact: true       # Analyze how filtering affects analysis
+    
+    # PII Detection Settings
+    detection_settings:
+      min_confidence: 0.7              # Minimum confidence for PII detection
+      aggressive_redaction: true       # Err on side of over-redaction
+      preserve_context: true           # Keep context for scam analysis
+      
+    # Performance Settings
+    timeout: 15                        # Shorter timeout for privacy stage
+    parallel_processing: false         # Sequential for privacy safety
+  
+  trust_weights:
+    voice: 0.6      # Weight for voice authentication score
+    content: 0.4    # Weight for content analysis score
+
+  # Enhanced Multi-Model LLM Configuration with Gemini 2.5 Flash
+  llm_ensemble:
+    enabled: true
+    primary_model: "gemma3:4b-it-qat"
+    validation_model: "qwen3:4b"
+
+    # Model availability and preferences (performance-optimized hierarchy)
+    models:
+      # Local Ollama models (fast, no cost)
+      gemma3:4b-it-qat:
+        enabled: true
+        weight: 0.4
+        specialization: "general"
+        min_confidence: 0.4
+        type: "ollama"
+        priority: 1
+      qwen3:4b:
+        enabled: true
+        weight: 0.3
+        specialization: "complex"
+        min_confidence: 0.5
+        type: "ollama"
+        priority: 2
+
+      # Cloud Gemini model (high quality, structured output)
+      gemini-2.5-flash:
+        enabled: true
+        weight: 0.3
+        specialization: "reasoning"
+        min_confidence: 0.6
+        type: "gemini"
+        priority: 3
+        model_name: "gemini-2.5-flash"
+        structured_output: true
+
+    # Smart fallback strategy (Enhanced for Privacy Pipeline)
+    fallback_strategy:
+      primary_fallback: "gemma3:4b-it-qat"
+      cloud_fallback: "gemini-2.5-flash"
+      max_local_attempts: 2
+      enable_cloud_fallback: true
+      cloud_only_sanitized: true  # Only send sanitized data to cloud
+      privacy_check_required: true  # Require privacy filtering before cloud
+      cloud_fallback_conditions:
+        - "all_local_failed"
+        - "low_consensus"
+        - "high_uncertainty"
+        - "privacy_filtered_available"
+
+    # Ensemble settings (performance-optimized)
+    consensus_threshold: 0.4  # Lower threshold for faster consensus
+    min_models_required: 1    # Allow single model fallback
+    confidence_calibration: true
+    parallel_processing: true # Enable parallel processing
+    early_exit_threshold: 0.8 # Exit early for confident results
+    max_parallel_cloud_requests: 1  # Limit cloud API concurrency
+    local_model_timeout: 20
+    cloud_model_timeout: 30
+
+  ollama:
+    base_url: "http://localhost:11434"
+    timeout: 20         # Slightly increased to prevent timeouts
+    retry_attempts: 1   # Reduced retries
+
+    # Model-specific settings (performance-optimized hierarchy)
+    model_configs:
+      "gemma3:4b-it-qat":
+        temperature: 0.0    # Deterministic for speed
+        top_p: 0.95
+        num_predict: 200    # Further reduced
+      "qwen3:4b":
+        temperature: 0.0    # Deterministic for speed
+        top_p: 0.95
+        num_predict: 200    # Further reduced
+
+  # Gemini 2.5 Flash Configuration (Enhanced for Privacy)
+  gemini:
+    # API key management (supports multiple methods)
+    api_key_source: "auto"  # auto, env, file, config
+    api_key_env_var: "GEMINI_API_KEY"
+    api_key_file: ".gemini_key"  # Optional file-based key
+    
+    # API settings
+    base_url: "https://generativelanguage.googleapis.com/v1beta"
+    timeout: 30
+    retry_attempts: 2
+    retry_delay: 1.0
+    
+    # Privacy-Aware Analysis Settings
+    privacy_aware_mode: true  # Use privacy-aware prompts and analysis
+    analyze_privacy_placeholders: true  # Consider PII placeholders in analysis
+    enhanced_reasoning: true  # Use enhanced reasoning for sanitized content
+    
+    # Model-specific configurations for structured output
+    model_configs:
+      "gemini-2.5-flash":
+        temperature: 0.0
+        top_p: 0.95
+        max_output_tokens: 2048
+        # Structured output configuration
+        response_mime_type: "application/json"
+        use_structured_output: true
+        safety_settings:
+          - category: "HARM_CATEGORY_HARASSMENT"
+            threshold: "BLOCK_NONE"
+          - category: "HARM_CATEGORY_HATE_SPEECH"
+            threshold: "BLOCK_NONE"
+          - category: "HARM_CATEGORY_SEXUALLY_EXPLICIT"
+            threshold: "BLOCK_NONE"
+          - category: "HARM_CATEGORY_DANGEROUS_CONTENT"
+            threshold: "BLOCK_NONE"
+    
+    # Performance and cost optimization
+    performance:
+      cache_responses: false  # Disable for real-time analysis
+      rate_limit_rpm: 60  # Requests per minute
+      cost_tracking: true
+
+  whisper:
+    model_size: "base"  # Options: tiny, base, small, medium, large
+    language: "en"
+    device: "cpu"       # Options: cpu, cuda

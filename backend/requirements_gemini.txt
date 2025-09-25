@@ -1,0 +1,15 @@
+# Additional dependencies for Gemini 2.5 Flash integration
+# Add these to your existing requirements.txt or install directly
+
+# Google Generative AI SDK (latest version)
+google-generativeai>=0.8.0
+
+# Pydantic for data validation and structured output
+pydantic>=2.5.0
+
+# Enhanced type hints support
+typing-extensions>=4.8.0
+
+# Optional: improved JSON handling
+orjson>=3.9.0
+
