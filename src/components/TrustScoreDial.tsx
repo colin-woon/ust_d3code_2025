@@ -4,24 +4,28 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-  AlertTriangle, 
-  Shield, 
-  ShieldAlert, 
-  ShieldCheck, 
+import {
+  AlertTriangle,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
   TrendingUp,
   TrendingDown,
   Minus,
   BarChart3,
   Info,
-  Download
+  Download,
+  Lock
 } from "lucide-react";
+
+// Updated to support new risk levels
+type RiskLevel = 'very_low' | 'low' | 'medium' | 'high' | 'very_high';
 
 interface TrustScoreDialProps {
   trustScore: number;
   voiceAuthScore: number;
   contentRiskScore: number;
-  riskLevel: 'low' | 'medium' | 'high';
+  riskLevel: RiskLevel;
   explanation: string;
   sttConfidence?: number;
   className?: string;
@@ -40,19 +44,19 @@ export const TrustScoreDial = memo(({
   showDetailedBreakdown = true,
   onExport
 }: TrustScoreDialProps) => {
-  
+
   // Enhanced risk analysis with more granular scoring
   const riskAnalysis = useMemo(() => {
     const trustPercentage = Math.round(trustScore * 100);
     const voicePercentage = Math.round(voiceAuthScore * 100);
     const contentSafetyPercentage = Math.round((1 - contentRiskScore) * 100);
     const sttPercentage = Math.round(sttConfidence * 100);
-    
+
     // Calculate reliability score based on multiple factors
     const reliabilityScore = Math.round(
       (trustScore * 0.4 + voiceAuthScore * 0.3 + (1 - contentRiskScore) * 0.2 + sttConfidence * 0.1) * 100
     );
-    
+
     // Score trends (mock - in real app these would be compared to historical data)
     const getTrend = (score: number) => {
       if (score >= 80) return { direction: 'up', icon: TrendingUp, color: 'text-emerald-500' };
@@ -74,16 +78,26 @@ export const TrustScoreDial = memo(({
     };
   }, [trustScore, voiceAuthScore, contentRiskScore, sttConfidence]);
 
-  // Enhanced risk styling with more granular levels
+  // Enhanced risk styling with new granular levels
   const riskStyles = useMemo(() => {
     const baseStyles = {
+      very_high: {
+        color: 'text-red-600',
+        bgColor: 'bg-red-600/10',
+        borderColor: 'border-red-600/30',
+        icon: <ShieldAlert className="w-8 h-8 text-red-600" />,
+        progressColor: 'bg-red-600',
+        badge: 'destructive' as const,
+        label: 'CRITICAL RISK'
+      },
       high: {
         color: 'text-red-500',
         bgColor: 'bg-red-500/10',
         borderColor: 'border-red-500/30',
         icon: <ShieldAlert className="w-8 h-8 text-red-500" />,
         progressColor: 'bg-red-500',
-        badge: 'destructive' as const
+        badge: 'destructive' as const,
+        label: 'HIGH RISK'
       },
       medium: {
         color: 'text-amber-500',
@@ -91,7 +105,8 @@ export const TrustScoreDial = memo(({
         borderColor: 'border-amber-500/30',
         icon: <AlertTriangle className="w-8 h-8 text-amber-500" />,
         progressColor: 'bg-amber-500',
-        badge: 'default' as const
+        badge: 'default' as const,
+        label: 'MODERATE RISK'
       },
       low: {
         color: 'text-emerald-500',
@@ -99,11 +114,34 @@ export const TrustScoreDial = memo(({
         borderColor: 'border-emerald-500/30',
         icon: <ShieldCheck className="w-8 h-8 text-emerald-500" />,
         progressColor: 'bg-emerald-500',
-        badge: 'secondary' as const
+        badge: 'secondary' as const,
+        label: 'LOW RISK'
+      },
+      very_low: {
+        color: 'text-emerald-600',
+        bgColor: 'bg-emerald-600/10',
+        borderColor: 'border-emerald-600/30',
+        icon: <ShieldCheck className="w-8 h-8 text-emerald-600" />,
+        progressColor: 'bg-emerald-600',
+        badge: 'secondary' as const,
+        label: 'MINIMAL RISK'
       }
     };
-    return baseStyles[riskLevel];
+
+    return baseStyles[riskLevel] || baseStyles.medium;
   }, [riskLevel]);
+
+  // Risk level summary message
+  const getRiskSummary = (level: RiskLevel, trustScore: number) => {
+    const scenarios = {
+      very_high: "⚠️ CRITICAL: High probability of scam activity detected. Exercise extreme caution.",
+      high: "🔴 HIGH RISK: Multiple suspicious indicators found. Verify independently before proceeding.",
+      medium: "🟡 MODERATE: Some concerning elements detected. Additional verification recommended.",
+      low: "🟢 LOW RISK: Generally appears legitimate with minor concerns.",
+      very_low: "✅ MINIMAL RISK: Strong indicators of legitimacy. Appears trustworthy."
+    };
+    return scenarios[level] || scenarios.medium;
+  };
 
   const exportAnalysis = () => {
     const analysisData = {

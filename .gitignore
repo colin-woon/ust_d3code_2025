@@ -33,3 +33,15 @@ requirements/
 .envrc
 .direnv
 *.pyc
+
+# Environment variables
+.env
+backend/.env
+*.env.local
+*.env.production
+*.env.staging
+
+# API Keys and secrets
+.gemini_key
+*.key
+*.secret

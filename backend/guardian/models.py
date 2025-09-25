@@ -92,6 +92,11 @@ class ScamAnalysisResult(BaseModel):
         description="List of legitimate elements that suggest the conversation is not a scam",
         default_factory=list
     )
+    processing_time: float = Field(
+        description="Time taken for analysis in seconds",
+        ge=0.0,
+        default=0.0
+    )
     
     model_config = ConfigDict(
         title="Scam Analysis Result",
@@ -111,7 +116,8 @@ class ScamAnalysisResult(BaseModel):
                     ],
                     "reasoning": "The conversation exhibits multiple high-risk indicators including urgent language, authority impersonation, and unusual payment requests",
                     "red_flags": ["Immediate action required", "Unusual payment method", "Authority impersonation"],
-                    "legitimacy_indicators": []
+                    "legitimacy_indicators": [],
+                    "processing_time": 2.5
                 }
             ]
         }
@@ -277,3 +283,4 @@ __all__ = [
     "EnsembleAnalysisResult",
     "TrustMetrics"
 ]
+

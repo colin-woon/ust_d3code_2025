@@ -1,134 +1,138 @@
 """
-Guardian module for conversational analysis and scam detection.
-Enhanced with multi-model ensemble analysis and adaptive trust scoring.
+QuantumBaes Guardian System - Refactored Privacy-Preserving Architecture.
+Clean OOP design with proper separation of concerns and Factory patterns.
 """
 
-# Original components (for backward compatibility)
-from .stt_processor import STTProcessor, create_stt_processor
-from .llm_analyzer import LLMAnalyzer, create_llm_analyzer
-from .trust_calculator import TrustCalculator, create_trust_calculator
+# Core system components
+from .pipeline import GuardianSystem, GuardianPipeline, create_guardian_system, create_guardian_pipeline
+from .analyzer import EnsembleAnalyzer, create_ensemble_analyzer, AnalysisStrategy
+from .config_manager import ConfigManager, create_config_manager
 
-# Enhanced components
-from .enhanced_llm_analyzer import EnhancedLLMAnalyzer, create_enhanced_llm_analyzer
-from .enhanced_trust_calculator import EnhancedTrustCalculator, create_enhanced_trust_calculator
-from .performance_monitor import (
-    PerformanceMonitor, get_performance_monitor, record_analysis_metrics,
-    AnalysisMetrics
-)
+# LLM Providers
+from .providers import LLMProvider, ProviderFactory, ProviderType, ProviderStatus, ProviderHealth
+from .providers.ollama_provider import OllamaProvider
+from .providers.gemini_provider import GeminiProvider
 
-# Modern components with Pydantic models and structured output
-from .modern_llm_analyzer import ModernEnhancedLLMAnalyzer, create_modern_enhanced_llm_analyzer
+# Data models (Pydantic)
 from .models import (
     ScamAnalysisResult, ScamPattern, PatternSeverity, PatternType,
     ModelResult, ModelType, ModelSpecialization, EnsembleAnalysisResult,
     RiskLevel, TrustMetrics
 )
 
-# Factory functions that choose between enhanced and legacy based on config
-def create_guardian_system(config: dict):
+# Pipeline components (keep existing ones that work)
+from .stt_processor import STTProcessor, create_stt_processor
+from .privacy_filter import PrivacyFilter, PrivacyFilterResult, create_privacy_filter
+
+# Performance monitoring
+from .monitor import (
+    PerformanceMonitor, AnalysisMetrics, SystemMetrics,
+    get_performance_monitor, record_analysis_metrics, create_analysis_metrics
+)
+
+# Backward compatibility functions
+def create_guardian_components(config: dict):
     """
-    Create Guardian system components based on configuration.
-
-    Returns enhanced components if ensemble is enabled, otherwise legacy components.
+    Create Guardian system components with new architecture.
+    Replaces the old create_guardian_system function.
     """
-    guardian_config = config.get("guardian", {})
-    ensemble_config = guardian_config.get("llm_ensemble", {})
-
-    # Always use the same STT processor
-    stt_processor = create_stt_processor(config)
-
-    # Choose LLM analyzer based on ensemble configuration
-    # Prefer modern analyzer with structured output support
-    use_modern = config.get("guardian", {}).get("use_modern_analyzer", True)
-    
-    if ensemble_config.get("enabled", False):
-        if use_modern:
-            llm_analyzer = create_modern_enhanced_llm_analyzer(config)
-            analyzer_type = "modern"
-        else:
-            llm_analyzer = create_enhanced_llm_analyzer(config)
-            analyzer_type = "enhanced"
-        trust_calculator = create_enhanced_trust_calculator(config)
-        enhanced = True
-    else:
-        llm_analyzer = create_llm_analyzer(config)
-        trust_calculator = create_trust_calculator(config)
-        enhanced = False
-        analyzer_type = "legacy"
+    guardian_system = create_guardian_system(config)
 
     return {
-        "stt_processor": stt_processor,
-        "llm_analyzer": llm_analyzer,
-        "trust_calculator": trust_calculator,
+        "system": guardian_system,
+        "pipeline": guardian_system.pipeline,
+        "analyzer": guardian_system.pipeline.analyzer,
+        "stt_processor": guardian_system.pipeline.stt_processor,
+        "privacy_filter": guardian_system.pipeline.privacy_filter,
         "performance_monitor": get_performance_monitor(),
-        "enhanced": enhanced,
-        "analyzer_type": analyzer_type
+        "enhanced": True,  # Always enhanced now
+        "analyzer_type": "ensemble"
     }
 
-# Backward compatibility - use modern by default
-def create_llm_analyzer_auto(config: dict):
-    """Create LLM analyzer - modern preferred, enhanced fallback, legacy last resort."""
-    guardian_config = config.get("guardian", {})
-    ensemble_config = guardian_config.get("llm_ensemble", {})
-    use_modern = guardian_config.get("use_modern_analyzer", True)
 
-    if ensemble_config.get("enabled", True):  # Default to ensemble
-        if use_modern:
-            return create_modern_enhanced_llm_analyzer(config)
-        else:
-            return create_enhanced_llm_analyzer(config)
-    else:
-        return create_llm_analyzer(config)
+# Legacy compatibility - maps old function names to new ones
+create_llm_analyzer = lambda config: create_guardian_system(config).pipeline.analyzer
+create_trust_calculator = lambda config: None  # Trust calculation is now integrated into pipeline
+create_enhanced_llm_analyzer = create_llm_analyzer
+create_enhanced_trust_calculator = create_trust_calculator
 
-def create_trust_calculator_auto(config: dict):
-    """Create trust calculator - enhanced if available, otherwise legacy."""
-    guardian_config = config.get("guardian", {})
-    ensemble_config = guardian_config.get("llm_ensemble", {})
 
-    if ensemble_config.get("enabled", True):  # Default to enhanced
-        return create_enhanced_trust_calculator(config)
-    else:
-        return create_trust_calculator(config)
+# Main factory function (new interface)
+def create_guardian_system_v2(config: dict) -> GuardianSystem:
+    """
+    Create Guardian system with new architecture.
+    This is the recommended way to initialize the system.
+    """
+    return create_guardian_system(config)
+
+
+# Health check function
+def check_guardian_health(config: dict) -> dict:
+    """Quick health check without initializing full system."""
+    try:
+        config_manager = create_config_manager(config)
+        validation_issues = config_manager.validate_config()
+
+        return {
+            "status": "healthy" if not validation_issues else "configuration_issues",
+            "configuration": config_manager.get_debug_info(),
+            "validation_issues": validation_issues
+        }
+    except Exception as e:
+        return {
+            "status": "critical",
+            "error": str(e),
+            "configuration": {},
+            "validation_issues": [str(e)]
+        }
+
 
 __all__ = [
-    # Original components
-    'STTProcessor',
-    'LLMAnalyzer',
-    'TrustCalculator',
-    'create_stt_processor',
-    'create_llm_analyzer',
-    'create_trust_calculator',
+    # Main system components
+    "GuardianSystem",
+    "GuardianPipeline",
+    "EnsembleAnalyzer",
+    "ConfigManager",
+    "create_guardian_system",
+    "create_guardian_system_v2",
+    "create_guardian_components",
 
-    # Enhanced components
-    'EnhancedLLMAnalyzer',
-    'EnhancedTrustCalculator',
-    'create_enhanced_llm_analyzer',
-    'create_enhanced_trust_calculator',
+    # LLM Providers
+    "LLMProvider",
+    "ProviderFactory",
+    "ProviderType",
+    "OllamaProvider",
+    "GeminiProvider",
 
-    # Modern components with Pydantic models
-    'ModernEnhancedLLMAnalyzer',
-    'create_modern_enhanced_llm_analyzer',
-    
-    # Pydantic models
-    'ScamAnalysisResult',
-    'ScamPattern',
-    'PatternSeverity',
-    'PatternType',
-    'ModelResult',
-    'ModelType',
-    'ModelSpecialization',
-    'EnsembleAnalysisResult',
-    'RiskLevel',
-    'TrustMetrics',
+    # Data models
+    "ScamAnalysisResult",
+    "ScamPattern",
+    "PatternSeverity",
+    "PatternType",
+    "ModelResult",
+    "ModelType",
+    "TrustMetrics",
+    "RiskLevel",
+
+    # Pipeline components
+    "STTProcessor",
+    "PrivacyFilter",
+    "create_stt_processor",
+    "create_privacy_filter",
 
     # Performance monitoring
-    'PerformanceMonitor',
-    'get_performance_monitor',
-    'record_analysis_metrics',
-    'AnalysisMetrics',
+    "PerformanceMonitor",
+    "AnalysisMetrics",
+    "get_performance_monitor",
+    "record_analysis_metrics",
 
-    # Convenience functions
-    'create_guardian_system',
-    'create_llm_analyzer_auto',
-    'create_trust_calculator_auto'
+    # Utility functions
+    "check_guardian_health",
+    "AnalysisStrategy",
+
+    # Legacy compatibility
+    "create_llm_analyzer",
+    "create_trust_calculator",
+    "create_enhanced_llm_analyzer",
+    "create_enhanced_trust_calculator"
 ]

@@ -29,22 +29,18 @@ import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Guardian imports - Enhanced system
+# Guardian imports - New refactored system
 from guardian import (
     create_guardian_system,
     get_performance_monitor,
-    record_analysis_metrics
+    record_analysis_metrics,
+    create_analysis_metrics,
+    check_guardian_health
 )
 import uuid
 
-# Global guardian components (lazy initialized)
-guardian_components = {
-    'stt_processor': None,
-    'llm_analyzer': None,
-    'trust_calculator': None,
-    'performance_monitor': None,
-    'enhanced': False
-}
+# Global guardian system (lazy initialized)
+guardian_system = None
 
 # Load configuration
 def load_config():
@@ -395,10 +391,11 @@ def list_models():
 @app.route('/api/guardian/analyze', methods=['POST'])
 def analyze_conversation():
     """
-    Analyze conversation for scam patterns using STT and LLM.
-    Combines with voice authentication score for composite trust score.
+    Analyze conversation for scam patterns using the new privacy-preserving pipeline.
+    Combines STT, privacy filtering, LLM analysis, and trust calculation.
     """
     overall_start_time = time.time()
+    session_id = str(uuid.uuid4())
 
     try:
         # Validate audio file
@@ -414,33 +411,21 @@ def analyze_conversation():
         temp_path = f'/tmp/guardian_{filename}'
         audio_file.save(temp_path)
 
-        # Initialize guardian components if needed (use enhanced system)
-        if guardian_components['stt_processor'] is None:
+        # Initialize guardian system if needed
+        global guardian_system
+        if guardian_system is None:
             try:
-                system = create_guardian_system(config)
-                guardian_components.update(system)
+                guardian_system = create_guardian_system(config)
+                logger.info("✅ Guardian system initialized")
             except Exception as e:
                 os.remove(temp_path)
                 return jsonify({
-                    'error': 'Failed to initialize guardian components',
+                    'error': 'Failed to initialize Guardian system',
                     'details': str(e)
                 }), 500
 
-        # Step 1: Speech-to-Text
-        stt_start = time.time()
-        try:
-            transcript_data, stt_time = guardian_components['stt_processor'].process_audio(temp_path)
-        except Exception as e:
-            os.remove(temp_path)
-            return jsonify({
-                'error': 'Speech-to-text processing failed',
-                'details': str(e)
-            }), 500
-
-        # Step 2: Get voice authentication score from deepfake model
-        voice_start = time.time()
+        # Get voice authentication score from deepfake model
         voice_auth_score = 0.5  # Default
-
         try:
             # Use quantum model for voice authentication if available
             if 'quantum' in models and models['quantum'].is_loaded:
@@ -450,164 +435,183 @@ def analyze_conversation():
                     # Convert to voice auth score (higher = more authentic)
                     voice_auth_score = voice_result['confidence']['real_percentage'] / 100.0
         except Exception as e:
-            print(f"Warning: Failed to get voice auth score: {str(e)}")
-            # Continue with default score
+            logger.warning(f"Failed to get voice auth score: {str(e)}")
 
-        voice_time = time.time() - voice_start
-
-        # Step 3: LLM Analysis
-        llm_start = time.time()
+        # Run the complete privacy-preserving pipeline
         try:
-            llm_analysis, llm_time = guardian_components['llm_analyzer'].analyze_transcript(
-                transcript_data['text']
-            )
+            pipeline_result = guardian_system.analyze_audio(temp_path, voice_auth_score)
         except Exception as e:
-            # LLM failed, but we can still return STT results
-            llm_analysis = {
-                'risk_score': 0.5,
-                'patterns': [],
-                'error': str(e)
-            }
-            llm_time = time.time() - llm_start
-
-        # Step 4: Calculate Trust Score
-        trust_result = guardian_components['trust_calculator'].calculate_trust_score(
-            voice_auth_score=voice_auth_score,
-            content_risk_score=llm_analysis['risk_score']
-        )
+            os.remove(temp_path)
+            return jsonify({
+                'error': 'Guardian analysis failed',
+                'details': str(e)
+            }), 500
 
         # Clean up temp file
         os.remove(temp_path)
 
-        # Prepare response
-        total_time = time.time() - overall_start_time
-
-        response = {
-            'transcript': transcript_data['text'],
-            'transcript_segments': transcript_data.get('segments', []),
-            'trust_score': trust_result['trust_score'],
-            'voice_auth_score': voice_auth_score,
-            'content_risk_score': llm_analysis['risk_score'],
-            'risk_level': trust_result['risk_level'],
-            'explanation': trust_result['explanation'],
-            'detected_patterns': llm_analysis.get('patterns', []),
-            'processing_time': {
-                'stt_time': round(stt_time * 1000),  # ms
-                'voice_auth_time': round(voice_time * 1000),  # ms
-                'llm_time': round(llm_time * 1000),  # ms
-                'total_time': round(total_time * 1000)  # ms
-            },
-            'metadata': {
-                'filename': filename,
-                'stt_confidence': transcript_data.get('confidence', 0),
-                'language': transcript_data.get('language', 'en'),
-                'timestamp': int(time.time())
+        # Record performance metrics
+        analysis_metrics = create_analysis_metrics(
+            processing_time=pipeline_result.total_processing_time,
+            success=(pipeline_result.status == 'success'),
+            error=pipeline_result.errors[0] if pipeline_result.errors else None,
+            privacy_protected=pipeline_result.privacy_protected,
+            pii_count=len(pipeline_result.privacy_result.data.detected_pii) if (
+                pipeline_result.privacy_result and
+                pipeline_result.privacy_result.success and
+                hasattr(pipeline_result.privacy_result.data, 'detected_pii')
+            ) else 0,
+            provider_used=getattr(pipeline_result.analysis_stage_result.data, 'model_used', None) if (
+                pipeline_result.analysis_stage_result and
+                pipeline_result.analysis_stage_result.success
+            ) else None,
+            risk_score=pipeline_result.trust_metrics.content_risk_score,
+            confidence=pipeline_result.trust_metrics.confidence,
+            stage_times={
+                'stt': pipeline_result.stt_result.processing_time if pipeline_result.stt_result else 0,
+                'privacy_filter': pipeline_result.privacy_result.processing_time if pipeline_result.privacy_result else 0,
+                'analysis': pipeline_result.analysis_stage_result.processing_time if pipeline_result.analysis_stage_result else 0
             }
+        )
+        record_analysis_metrics(analysis_metrics)
+
+        # Prepare response
+        response = {
+            'session_id': session_id,
+            'status': pipeline_result.status,
+            'processing_time': pipeline_result.total_processing_time,
+
+            # Trust metrics
+            'trust_score': pipeline_result.trust_metrics.trust_score,
+            'confidence': pipeline_result.trust_metrics.confidence,
+            'risk_level': pipeline_result.trust_metrics.risk_level,
+            'voice_auth_score': pipeline_result.trust_metrics.voice_auth_score,
+            'content_risk_score': pipeline_result.trust_metrics.content_risk_score,
+
+            # Transcript (if available)
+            'transcript': pipeline_result.stt_result.data.get('text', '') if (
+                pipeline_result.stt_result and pipeline_result.stt_result.success
+            ) else '',
+            'transcript_segments': pipeline_result.stt_result.data.get('segments', []) if (
+                pipeline_result.stt_result and pipeline_result.stt_result.success
+            ) else [],
+
+            # Analysis results (if available)
+            'analysis': {},
+            'patterns': [],
+            'red_flags': [],
+            'legitimacy_indicators': [],
+
+            # Privacy information
+            'privacy_protected': pipeline_result.privacy_protected,
+            'pii_detected': 0,
+
+            # Pipeline metadata
+            'stages_completed': pipeline_result.stages_completed,
+            'warnings': pipeline_result.warnings,
+            'errors': pipeline_result.errors
         }
+
+        # Add analysis details if available
+        if pipeline_result.analysis_result:
+            analysis = pipeline_result.analysis_result
+            response['analysis'] = {
+                'risk_score': analysis.risk_score,
+                'confidence': analysis.confidence,
+                'reasoning': analysis.reasoning
+            }
+            response['patterns'] = [
+                {
+                    'type': p.type,
+                    'evidence': p.evidence,
+                    'severity': p.severity,
+                    'explanation': p.explanation,
+                    'confidence': p.confidence
+                }
+                for p in analysis.patterns
+            ]
+            response['red_flags'] = analysis.red_flags
+            response['legitimacy_indicators'] = analysis.legitimacy_indicators
+
+        # Add privacy details if available
+        if (pipeline_result.privacy_result and
+            pipeline_result.privacy_result.success and
+            hasattr(pipeline_result.privacy_result.data, 'detected_pii')):
+            response['pii_detected'] = len(pipeline_result.privacy_result.data.detected_pii)
 
         return jsonify(response)
 
     except Exception as e:
-        print(f"Error in guardian analysis: {str(e)}")
-        traceback.print_exc()
         # Clean up temp file if it exists
         if 'temp_path' in locals() and os.path.exists(temp_path):
             os.remove(temp_path)
+
+        # Record failed analysis
+        failed_metrics = create_analysis_metrics(
+            processing_time=time.time() - overall_start_time,
+            success=False,
+            error=str(e)
+        )
+        record_analysis_metrics(failed_metrics)
+
+        logger.error(f"Error in Guardian analysis: {str(e)}")
         return jsonify({
             'error': 'Guardian analysis failed',
-            'details': str(e)
+            'details': str(e),
+            'session_id': session_id
         }), 500
-
 
 @app.route('/api/guardian/health', methods=['GET'])
 def guardian_health():
-    """Enhanced health check for guardian services with detailed diagnostics."""
+    """Enhanced health check for Guardian system with detailed diagnostics."""
     try:
+        # Quick configuration health check
+        config_health = check_guardian_health(config)
+
         # Initialize guardian system if needed
-        if guardian_components['stt_processor'] is None:
+        global guardian_system
+        if guardian_system is None:
             try:
-                system = create_guardian_system(config)
-                guardian_components.update(system)
+                guardian_system = create_guardian_system(config)
+                logger.info("✅ Guardian system initialized for health check")
             except Exception as e:
                 return jsonify({
-                    'status': 'error',
-                    'error': 'Failed to initialize guardian system',
-                    'details': str(e)
-                }), 500
+                    'status': 'critical',
+                    'error': 'Failed to initialize Guardian system',
+                    'details': str(e),
+                    'configuration': config_health
+                }), 503
 
-        health_status = {
-            'status': 'healthy',
-            'enhanced_mode': guardian_components['enhanced'],
-            'components': {}
+        # Get comprehensive health status
+        system_health = guardian_system.check_health()
+
+        # Combine with configuration health
+        health_response = {
+            'status': system_health.get('pipeline_status', 'unknown'),
+            'system': system_health,
+            'configuration': config_health,
+            'performance': guardian_system.get_metrics(),
+            'timestamp': time.time()
         }
 
-        # Check STT Processor
-        try:
-            health_status['components']['stt_processor'] = {
-                'status': 'healthy',
-                'available': True
-            }
-        except Exception as e:
-            health_status['components']['stt_processor'] = {
-                'status': 'error',
-                'available': False,
-                'error': str(e)
-            }
-
-        # Check LLM Analyzer
-        try:
-            if hasattr(guardian_components['llm_analyzer'], 'check_health'):
-                llm_health = guardian_components['llm_analyzer'].check_health()
-                if isinstance(llm_health, dict):
-                    health_status['components']['llm_analyzer'] = llm_health
-                else:
-                    health_status['components']['llm_analyzer'] = {
-                        'status': 'healthy' if llm_health else 'error',
-                        'available': llm_health
-                    }
-            else:
-                health_status['components']['llm_analyzer'] = {
-                    'status': 'healthy',
-                    'available': True,
-                    'note': 'Legacy analyzer (no detailed health check)'
-                }
-        except Exception as e:
-            health_status['components']['llm_analyzer'] = {
-                'status': 'error',
-                'available': False,
-                'error': str(e)
-            }
-
-        # Check Trust Calculator
-        try:
-            health_status['components']['trust_calculator'] = {
-                'status': 'healthy',
-                'available': True,
-                'type': 'enhanced' if guardian_components['enhanced'] else 'legacy'
-            }
-        except Exception as e:
-            health_status['components']['trust_calculator'] = {
-                'status': 'error',
-                'available': False,
-                'error': str(e)
-            }
-
-        # Overall health assessment
-        component_statuses = [comp.get('status') for comp in health_status['components'].values()]
-        if 'error' in component_statuses:
-            health_status['status'] = 'degraded'
+        # Determine HTTP status code
+        status = health_response['status']
+        if status == 'healthy':
+            status_code = 200
+        elif status == 'degraded':
             status_code = 503
         else:
-            health_status['status'] = 'healthy'
-            status_code = 200
+            status_code = 503
 
-        return jsonify(health_status), status_code
+        return jsonify(health_response), status_code
 
     except Exception as e:
+        logger.error(f"Health check failed: {str(e)}")
         return jsonify({
-            'status': 'error',
+            'status': 'critical',
             'error': 'Health check failed',
-            'details': str(e)
+            'details': str(e),
+            'timestamp': time.time()
         }), 500
 
 
@@ -707,7 +711,7 @@ def analyze_text():
         # Get JSON payload
         if not request.is_json:
             return jsonify({'error': 'Content-Type must be application/json'}), 400
-        
+
         data = request.get_json()
         if not data:
             return jsonify({'error': 'Request body must contain JSON data'}), 400
@@ -721,11 +725,11 @@ def analyze_text():
             return jsonify({'error': 'Text too short for analysis (minimum 10 characters)'}), 400
 
         # Initialize guardian system if needed
-        if guardian_components['llm_analyzer'] is None:
+        global guardian_system
+        if guardian_system is None:
             try:
-                system = create_guardian_system(config)
-                guardian_components.update(system)
-                logger.info(f"Guardian system initialized - Enhanced: {system['enhanced']}")
+                guardian_system = create_guardian_system(config)
+                logger.info("Guardian system initialized for text analysis")
             except Exception as e:
                 return jsonify({
                     'error': 'Failed to initialize guardian system',
@@ -733,37 +737,40 @@ def analyze_text():
                     'session_id': session_id
                 }), 500
 
-        # Perform LLM analysis
+        # Perform LLM analysis via pipeline analyzer
         llm_start = time.time()
         try:
-            llm_analysis, llm_time = guardian_components['llm_analyzer'].analyze_transcript(text)
-            
+            analyzer = guardian_system.pipeline.analyzer
+            analysis_result = analyzer.analyze_transcript(text, sanitized=False, detected_pii=[])
+            llm_time = time.time() - llm_start
+
             # Extract key metrics
-            risk_score = llm_analysis.get('risk_score', 0.0)
-            patterns = llm_analysis.get('patterns', [])
-            confidence = llm_analysis.get('confidence', 0.5)
-            uncertainty = llm_analysis.get('uncertainty', 0.0)
-            consensus_score = llm_analysis.get('consensus_score', 1.0)
-            models_used = llm_analysis.get('models_used', [])
-            
+            risk_score = analysis_result.risk_score
+            patterns = [pattern.model_dump() for pattern in analysis_result.patterns]
+            confidence = analysis_result.confidence
+            uncertainty = getattr(analysis_result, 'uncertainty', 0.0)
+            consensus_score = getattr(analysis_result, 'consensus_score', 1.0)
+            models_used = getattr(analysis_result, 'models_used', [])
+            model_details = [detail.model_dump() for detail in getattr(analysis_result, 'model_details', [])]
+            decision_rationale = getattr(analysis_result, 'decision_rationale', '')
+            reasoning = getattr(analysis_result, 'reasoning', '')
+            red_flags = getattr(analysis_result, 'red_flags', [])
+            legitimacy_indicators = getattr(analysis_result, 'legitimacy_indicators', [])
         except Exception as e:
             logger.error(f"LLM analysis failed: {str(e)}")
-            llm_analysis = {
-                'risk_score': 0.0,
-                'patterns': [],
-                'confidence': 0.0,
-                'uncertainty': 1.0,
-                'consensus_score': 0.0,
-                'models_used': [],
-                'error': str(e)
-            }
+            llm_time = time.time() - llm_start
+            analysis_result = None
             risk_score = 0.0
             patterns = []
             confidence = 0.0
             uncertainty = 1.0
             consensus_score = 0.0
             models_used = []
-            llm_time = time.time() - llm_start
+            model_details = []
+            decision_rationale = ''
+            reasoning = ''
+            red_flags = []
+            legitimacy_indicators = []
 
         # Calculate total processing time
         total_time = time.time() - overall_start_time
@@ -771,22 +778,17 @@ def analyze_text():
         # Record metrics for performance monitoring
         try:
             record_analysis_metrics(
-                session_id=session_id,
-                total_time=total_time,
-                stt_time=0.0,  # No STT in text-only endpoint
-                llm_time=llm_time,
-                trust_calc_time=0.0,  # No trust calculation in text-only endpoint
-                voice_auth_time=0.0,  # No voice authentication
-                transcript_length=len(text),
-                models_used=models_used,
-                ensemble_enabled=guardian_components['enhanced'],
-                risk_score=risk_score,
-                confidence=confidence,
-                uncertainty=uncertainty,
-                consensus_score=consensus_score,
-                pattern_count=len(patterns),
-                high_severity_patterns=len([p for p in patterns if p.get('severity') == 'high']),
-                error_occurred='error' in llm_analysis
+                create_analysis_metrics(
+                    processing_time=total_time,
+                    success=analysis_result is not None,
+                    error=None if analysis_result else 'LLM analysis failed',
+                    stage_times={'analysis': llm_time},
+                    provider_used=models_used[0] if models_used else None,
+                    risk_score=risk_score,
+                    confidence=confidence,
+                    privacy_protected=False,
+                    pii_count=0
+                )
             )
         except Exception as e:
             logger.warning(f"Failed to record metrics: {str(e)}")
@@ -803,28 +805,22 @@ def analyze_text():
             'metadata': {
                 'session_id': session_id,
                 'timestamp': int(time.time()),
-                'enhanced_analysis': guardian_components['enhanced'],
+                'enhanced_analysis': bool(models_used),
                 'text_length': len(text)
-            }
+            },
+            'confidence': confidence,
+            'uncertainty': uncertainty,
+            'consensus_score': consensus_score,
+            'models_used': models_used,
+            'model_details': model_details,
+            'decision_rationale': decision_rationale,
+            'reasoning': reasoning,
+            'red_flags': red_flags,
+            'legitimacy_indicators': legitimacy_indicators
         }
 
-        # Add enhanced metrics if available
-        if guardian_components['enhanced']:
-            response.update({
-                'confidence': confidence,
-                'uncertainty': uncertainty,
-                'consensus_score': consensus_score,
-                'models_used': models_used,
-                'model_details': llm_analysis.get('model_details', []),
-                'decision_rationale': llm_analysis.get('decision_rationale', ''),
-                'reasoning': llm_analysis.get('reasoning', ''),
-                'red_flags': llm_analysis.get('red_flags', []),
-                'legitimacy_indicators': llm_analysis.get('legitimacy_indicators', [])
-            })
-
-        # Include error information if analysis failed
-        if 'error' in llm_analysis:
-            response['analysis_error'] = llm_analysis['error']
+        if analysis_result is None:
+            response['analysis_error'] = 'LLM analysis failed'
 
         return jsonify(response)
 
@@ -835,16 +831,16 @@ def analyze_text():
         # Record failed analysis
         try:
             record_analysis_metrics(
-                session_id=session_id,
-                total_time=time.time() - overall_start_time,
-                stt_time=0, llm_time=0, trust_calc_time=0, voice_auth_time=0,
-                transcript_length=0, models_used=[], 
-                ensemble_enabled=guardian_components.get('enhanced', False),
-                risk_score=0, confidence=0, uncertainty=0, consensus_score=0,
-                pattern_count=0, high_severity_patterns=0,
-                error_occurred=True, error_type="analyze_text_failure"
+                create_analysis_metrics(
+                    processing_time=time.time() - overall_start_time,
+                    success=False,
+                    error=str(e),
+                    stage_times={},
+                    privacy_protected=False,
+                    pii_count=0
+                )
             )
-        except:
+        except Exception:
             pass  # Don't fail the error response if metrics recording fails
 
         return jsonify({
