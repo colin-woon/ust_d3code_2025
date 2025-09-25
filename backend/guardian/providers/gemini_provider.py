@@ -7,11 +7,13 @@ import os
 import json
 import time
 import logging
-from typing import Dict, List, Optional, Any
+from typing import Any, Dict, List, Optional
 import requests
 from requests.adapters import HTTPAdapter
 from requests.packages.urllib3.util.retry import Retry
 import threading
+
+from ..utils.json_utils import try_parse_json, normalize_json_text
 
 from . import LLMProvider, ProviderType, ProviderStatus, ProviderHealth
 from ..models import (
@@ -232,7 +234,7 @@ Analyze this conversation and provide a comprehensive scam assessment in JSON fo
             prompt = self.PRIVACY_AWARE_SCAM_ANALYSIS_PROMPT.format(transcript=transcript)
 
             # Call Gemini API
-            response_data = self._call_gemini_api(prompt)
+            response_data = self._call_gemini_api(prompt, detected_pii or [])
 
             # Parse response
             result = self._parse_gemini_response(response_data, detected_pii or [])
@@ -259,7 +261,7 @@ Analyze this conversation and provide a comprehensive scam assessment in JSON fo
             logger.error(f"Gemini analysis failed: {str(e)}")
             return self._create_empty_result(f"Analysis failed: {str(e)}")
 
-    def _call_gemini_api(self, prompt: str) -> Dict:
+    def _call_gemini_api(self, prompt: str, detected_pii: List[Dict]) -> Dict:
         """Call Gemini API with structured output."""
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.gemini_config.model_name}:generateContent"
 
@@ -291,7 +293,17 @@ Analyze this conversation and provide a comprehensive scam assessment in JSON fo
             ]
         }
 
-        response = self.session.post(url, headers=headers, json=payload, timeout=self.gemini_config.timeout)
+        if detected_pii:
+            pii_summary = ", ".join(sorted({pii.get("type", "unknown").lower() for pii in detected_pii}))
+            placeholder_context = f"\nDetected placeholders: {pii_summary or 'unknown'}"
+            payload["contents"][0]["parts"][0]["text"] = prompt + placeholder_context
+            payload["generationConfig"]["maxOutputTokens"] = min(
+                self.gemini_config.max_output_tokens + 512,
+                4096,
+            )
+
+        timeout_budget = self.gemini_config.timeout + (5 if detected_pii else 0)
+        response = self.session.post(url, headers=headers, json=payload, timeout=timeout_budget)
         response.raise_for_status()
 
         result = response.json()
@@ -301,11 +313,15 @@ Analyze this conversation and provide a comprehensive scam assessment in JSON fo
             candidate = result["candidates"][0]
             if "content" in candidate and "parts" in candidate["content"]:
                 text_content = candidate["content"]["parts"][0].get("text", "{}")
-                try:
-                    return json.loads(text_content)
-                except json.JSONDecodeError as e:
-                    logger.error(f"Failed to parse Gemini JSON response: {e}")
-                    return {"error": f"Invalid JSON response: {text_content[:200]}"}
+                parsed = try_parse_json(text_content)
+                if parsed:
+                    return parsed.data
+                snippet = text_content[:200].replace("\n", " ")
+                logger.error("Failed to parse Gemini JSON response", extra={
+                    "snippet": snippet,
+                    "raw_response": text_content
+                })
+                return {"error": f"Invalid JSON response: {snippet}"}
 
         return {"error": "No valid response from Gemini API"}
 

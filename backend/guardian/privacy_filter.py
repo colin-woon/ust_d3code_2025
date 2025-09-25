@@ -9,10 +9,13 @@ import re
 import time
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, List, Optional, Set, Tuple, Any
+from typing import Any, Dict, List, Optional, Set, Tuple
+
 import requests
 from requests.adapters import HTTPAdapter
 from requests.packages.urllib3.util.retry import Retry
+
+from .utils.json_utils import ParsedJSON, try_parse_json, normalize_json_text
 
 logger = logging.getLogger(__name__)
 
@@ -177,8 +180,10 @@ Provide ONLY a valid JSON response with this exact structure:
 
         # Ollama connection
         self.base_url = self.ollama_config.get("base_url", "http://localhost:11434").rstrip('/')
-        self.timeout = self.ollama_config.get("timeout", 30)
-        self.retry_attempts = self.ollama_config.get("retry_attempts", 2)
+        privacy_timeout = self.privacy_config.get("timeout", 30)
+        ollama_timeout = self.ollama_config.get("timeout", 30)
+        self.timeout = max(privacy_timeout, ollama_timeout, 45)
+        self.retry_attempts = max(self.ollama_config.get("retry_attempts", 2), 3)
 
         self.session = self._create_session()
 
@@ -415,10 +420,11 @@ Provide ONLY a valid JSON response with this exact structure:
                 "model": model,
                 "prompt": prompt,
                 "stream": False,
+                "format": "json",
                 "options": {
-                    "temperature": 0.0,  # Deterministic for privacy
+                    "temperature": 0.0,
                     "top_p": 0.95,
-                    "num_predict": 2000  # Allow longer responses for detailed PII analysis
+                    "num_predict": 1024
                 }
             }
 
@@ -436,22 +442,21 @@ Provide ONLY a valid JSON response with this exact structure:
     def _parse_filter_response(self, response: str) -> Dict:
         """Parse LLM response for privacy filtering."""
         try:
-            # Clean response
-            cleaned_response = self._clean_response(response)
-            
-            # Extract JSON
-            json_data = self._extract_json_robust(cleaned_response)
-            
-            if json_data:
+            cleaned_response = normalize_json_text(response)
+            parsed_json = try_parse_json(cleaned_response)
+
+            if parsed_json:
+                json_data = parsed_json.data
                 return {
                     "sanitized_text": json_data.get("sanitized_text", ""),
                     "detected_pii": json_data.get("detected_pii", []),
                     "risk_level": json_data.get("risk_level", "medium"),
                     "confidence": float(json_data.get("confidence", 0.7)),
-                    "reasoning": json_data.get("reasoning", "")
+                    "reasoning": json_data.get("reasoning", ""),
                 }
-            else:
-                raise ValueError("No valid JSON found in response")
+
+            snippet = response[:200].replace("\n", " ")
+            raise ValueError(f"No valid JSON found in response: {snippet}")
 
         except Exception as e:
             logger.error(f"Failed to parse privacy filter response: {str(e)}")
@@ -459,43 +464,12 @@ Provide ONLY a valid JSON response with this exact structure:
 
     def _clean_response(self, response: str) -> str:
         """Clean response by removing extra formatting."""
-        # Remove thinking tags
-        cleaned = re.sub(r'<think>.*?</think>', '', response, flags=re.DOTALL)
-        # Remove markdown code blocks
-        cleaned = re.sub(r'```json\s*', '', cleaned)
-        cleaned = re.sub(r'```\s*', '', cleaned)
-        # Remove extra whitespace
-        cleaned = cleaned.strip()
-        return cleaned
+        return normalize_json_text(response)
 
     def _extract_json_robust(self, text: str) -> Optional[Dict]:
         """Extract JSON with multiple fallback methods."""
-        # Method 1: Standard JSON extraction
-        json_match = re.search(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', text, re.DOTALL)
-        if json_match:
-            try:
-                return json.loads(json_match.group())
-            except json.JSONDecodeError:
-                pass
-        
-        # Method 2: Find largest valid JSON block
-        brace_depth = 0
-        start_idx = -1
-        for i, char in enumerate(text):
-            if char == '{':
-                if brace_depth == 0:
-                    start_idx = i
-                brace_depth += 1
-            elif char == '}':
-                brace_depth -= 1
-                if brace_depth == 0 and start_idx != -1:
-                    try:
-                        json_str = text[start_idx:i+1]
-                        return json.loads(json_str)
-                    except json.JSONDecodeError:
-                        continue
-        
-        return None
+        parsed = try_parse_json(text)
+        return parsed.data if parsed else None
 
     def check_health(self) -> Dict[str, Any]:
         """Check health of privacy filter components."""

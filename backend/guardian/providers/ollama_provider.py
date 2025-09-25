@@ -7,13 +7,15 @@ import json
 import time
 import logging
 import statistics
-from typing import Dict, List, Optional, Any, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import re
 import requests
 from requests.adapters import HTTPAdapter
 from requests.packages.urllib3.util.retry import Retry
 import concurrent.futures
 import threading
+
+from ..utils.json_utils import try_parse_json, normalize_json_text
 
 from . import LLMProvider, ProviderType, ProviderStatus, ProviderHealth
 from ..models import (
@@ -49,8 +51,8 @@ JSON:"""
         ensemble_config = config.get("guardian", {}).get("llm_ensemble", {})
 
         self.base_url = ollama_config.get("base_url", "http://localhost:11434").rstrip('/')
-        self.timeout = ollama_config.get("timeout", 20)
-        self.retry_attempts = ollama_config.get("retry_attempts", 1)
+        self.timeout = ollama_config.get("timeout", 45)
+        self.retry_attempts = ollama_config.get("retry_attempts", 2)
 
         # Ensemble settings
         self.models_config = ensemble_config.get("models", {})
@@ -433,13 +435,11 @@ JSON:"""
     def _parse_llm_response(self, response: str) -> Dict:
         """Parse and validate LLM response with robust JSON extraction."""
         try:
-            # Clean the response
-            cleaned_response = self._clean_response(response)
+            cleaned_response = normalize_json_text(response)
+            parsed = try_parse_json(cleaned_response)
 
-            # Extract JSON
-            json_data = self._extract_json_robust(cleaned_response)
-
-            if json_data:
+            if parsed:
+                json_data = parsed.data
                 return {
                     "risk_score": max(0.0, min(1.0, float(json_data.get("risk_score", 0.0)))),
                     "confidence": max(0.0, min(1.0, float(json_data.get("confidence", 0.5)))),
@@ -448,16 +448,17 @@ JSON:"""
                     "red_flags": json_data.get("red_flags", []),
                     "legitimacy_indicators": json_data.get("legitimacy_indicators", [])
                 }
-            else:
-                # Fallback to safe defaults
-                return {
-                    "risk_score": 0.3,
-                    "confidence": 0.5,
-                    "patterns": [],
-                    "reasoning": "Failed to parse response",
-                    "red_flags": [],
-                    "legitimacy_indicators": []
-                }
+
+            snippet = cleaned_response[:200].replace("\n", " ")
+            logger.error(f"Failed to extract JSON from Ollama response: {snippet}")
+            return {
+                "risk_score": 0.3,
+                "confidence": 0.5,
+                "patterns": [],
+                "reasoning": "Failed to parse response",
+                "red_flags": [],
+                "legitimacy_indicators": []
+            }
 
         except Exception as e:
             logger.error(f"Failed to parse LLM response: {str(e)}")
@@ -473,43 +474,12 @@ JSON:"""
 
     def _clean_response(self, response: str) -> str:
         """Clean response by removing extra formatting."""
-        # Remove markdown code blocks
-        cleaned = re.sub(r'```json\s*', '', response)
-        cleaned = re.sub(r'```\s*', '', cleaned)
-        return cleaned.strip()
+        return normalize_json_text(response)
 
     def _extract_json_robust(self, text: str) -> Optional[Dict]:
         """Extract JSON with multiple fallback methods."""
-        # Method 1: Find complete JSON object
-        brace_depth = 0
-        start_idx = -1
-
-        for i, char in enumerate(text):
-            if char == '{':
-                if brace_depth == 0:
-                    start_idx = i
-                brace_depth += 1
-            elif char == '}':
-                brace_depth -= 1
-                if brace_depth == 0 and start_idx != -1:
-                    try:
-                        json_str = text[start_idx:i+1]
-                        return json.loads(json_str)
-                    except json.JSONDecodeError:
-                        continue
-
-        # Method 2: Extract basic values using regex
-        risk_match = re.search(r'"risk_score":\s*([0-9.]+)', text)
-        conf_match = re.search(r'"confidence":\s*([0-9.]+)', text)
-
-        if risk_match and conf_match:
-            return {
-                "risk_score": float(risk_match.group(1)),
-                "confidence": float(conf_match.group(1)),
-                "patterns": []
-            }
-
-        return None
+        parsed = try_parse_json(text)
+        return parsed.data if parsed else None
 
     def _create_empty_result(self, error_message: str) -> ScamAnalysisResult:
         """Create empty result with error message."""
