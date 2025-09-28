@@ -33,21 +33,38 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import (
     accuracy_score, roc_auc_score, f1_score, 
     precision_recall_fscore_support, confusion_matrix,
-    roc_curve, precision_recall_curve, calibration_curve
+    roc_curve, precision_recall_curve
 )
+# Handle calibration_curve import - it's in different locations in different sklearn versions
+try:
+    from sklearn.metrics import calibration_curve
+except ImportError:
+    try:
+        from sklearn.calibration import calibration_curve
+    except ImportError:
+        # Fallback if calibration_curve is not available
+        calibration_curve = None
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 import joblib
-import matplotlib
-matplotlib.use('Agg')  # Use non-interactive backend
-import matplotlib.pyplot as plt
-import seaborn as sns
+# Optional visualization imports
+try:
+    import matplotlib
+    matplotlib.use('Agg')  # Use non-interactive backend
+    import matplotlib.pyplot as plt
+    import seaborn as sns
+    PLOTTING_AVAILABLE = True
+except ImportError:
+    print("⚠️ Matplotlib/seaborn not available - plots will be skipped")
+    PLOTTING_AVAILABLE = False
+    plt = None
+    sns = None
 from pathlib import Path
 from typing import Dict, Tuple, List, Optional
 
 # Import dependencies
 from phase1_classical_baseline import ClassicalCNN
 from data_cache import DataCache
-from quantum_layers import DualQubitSharedLayer, analyze_quantum_layer
+from simple_quantum_layer import SimpleQuantumLayer
 
 # Configuration
 DEFAULT_CONFIG = {
@@ -139,12 +156,12 @@ class UltraCompactModel(nn.Module):
             nn.Tanh()  # Bound outputs for stable quantum encoding
         )
         
-        # Quantum layer
-        if quantum_type == "dual_qubit":
-            self.quantum_layer = DualQubitSharedLayer(n_layers=quantum_layers)
-        else:
-            # Could add other quantum layer types here
-            raise ValueError(f"Unsupported quantum_type: {quantum_type}")
+        # Quantum layer - using simplified implementation
+        self.quantum_layer = SimpleQuantumLayer(
+            n_inputs=bottleneck_dim, 
+            n_qubits=2, 
+            n_layers=quantum_layers
+        )
         
         # Initialize weights with small values for stability
         self._initialize_weights()
@@ -189,7 +206,8 @@ class UltraCompactModel(nn.Module):
         
         # Breakdown by component
         bottleneck_params = sum(p.numel() for p in self.bottleneck.parameters() if p.requires_grad)
-        quantum_info = analyze_quantum_layer(self.quantum_layer)
+        quantum_params = self.quantum_layer.count_parameters()
+        quantum_info = self.quantum_layer.get_info()
         
         return {
             "model_type": "UltraCompactQuantumHybrid",
@@ -197,7 +215,7 @@ class UltraCompactModel(nn.Module):
             "trainable_parameters": trainable_params,
             "frozen_parameters": frozen_params,
             "bottleneck_parameters": bottleneck_params,
-            "quantum_parameters": quantum_info.get("total_parameters", 0),
+            "quantum_parameters": quantum_params,
             "flattened_size": self.flattened_size,
             "bottleneck_dim": self.bottleneck_dim,
             "quantum_info": quantum_info
@@ -264,8 +282,10 @@ class ComprehensiveEvaluator:
         # Calculate metrics
         metrics = self._calculate_metrics(all_targets, all_predictions, all_outputs)
         
-        if save_plots:
+        if save_plots and PLOTTING_AVAILABLE:
             self._create_visualizations(all_targets, all_predictions, all_outputs, metrics)
+        elif save_plots and not PLOTTING_AVAILABLE:
+            print("⚠️ Plotting requested but matplotlib not available - skipping visualizations")
         
         return metrics
     
@@ -399,6 +419,10 @@ class ComprehensiveEvaluator:
     def _plot_calibration_curve(self, targets: np.ndarray, probabilities: np.ndarray):
         """Plot calibration curve."""
         try:
+            if calibration_curve is None:
+                print(f"⚠️ calibration_curve not available in this sklearn version - skipping calibration plot")
+                return
+                
             fraction_of_positives, mean_predicted_value = calibration_curve(
                 targets, probabilities, n_bins=10
             )

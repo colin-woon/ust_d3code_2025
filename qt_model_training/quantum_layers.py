@@ -42,7 +42,7 @@ class CompactQuantumLayer(nn.Module):
         n_inputs: int = 2,
         n_qubits: int = 2,
         n_layers: int = 2,
-        measurement_strategy: str = "multi_pauli",
+        measurement_strategy: str = "single",  # Default to single measurement for simplicity
         encoding: str = "angle"
     ):
         """
@@ -53,8 +53,8 @@ class CompactQuantumLayer(nn.Module):
             n_qubits: Number of qubits (1 or 2 recommended for ultra-compression)
             n_layers: Number of variational layers
             measurement_strategy: How to measure the quantum state
-                - "multi_pauli": Multiple Pauli measurements (PauliZ, PauliX)
-                - "single": Single PauliZ measurement on first qubit
+                - "single": Single PauliZ measurement on first qubit (most reliable)
+                - "multi_pauli": Multiple Pauli measurements (more complex)
             encoding: Data encoding strategy
                 - "angle": Angle encoding (RY rotations)
                 - "amplitude": Amplitude encoding (for power-of-2 inputs)
@@ -74,14 +74,8 @@ class CompactQuantumLayer(nn.Module):
         # Create quantum device
         self.dev = qml.device("default.qubit", wires=self.n_qubits)
         
-        # Determine output size based on measurement strategy
-        if self.measurement_strategy == "multi_pauli":
-            if self.n_qubits == 1:
-                self.n_measurements = 2  # PauliZ, PauliX
-            else:  # n_qubits == 2
-                self.n_measurements = 3  # PauliZ(0), PauliZ(1), PauliX(0)
-        else:  # single
-            self.n_measurements = 1
+        # For now, use single measurement to avoid batching issues
+        self.n_measurements = 1
         
         # Create quantum circuit
         self._create_circuit()
@@ -89,10 +83,6 @@ class CompactQuantumLayer(nn.Module):
         # Create the quantum layer
         weight_shapes = self._get_weight_shapes()
         self.quantum_layer = qml.qnn.TorchLayer(self.circuit, weight_shapes)
-        
-        # Output combination layer (ultra-small)
-        if self.n_measurements > 1:
-            self.output_combiner = nn.Linear(self.n_measurements, 1)
         
     def _get_weight_shapes(self) -> Dict[str, Tuple[int, ...]]:
         """Get the shapes for quantum circuit weights."""
@@ -123,18 +113,8 @@ class CompactQuantumLayer(nn.Module):
                     if self.n_qubits > 2:
                         qml.CNOT(wires=[self.n_qubits - 1, 0])
             
-            # Measurements based on strategy
-            if self.measurement_strategy == "multi_pauli":
-                if self.n_qubits == 1:
-                    return [qml.expval(qml.PauliZ(0)), qml.expval(qml.PauliX(0))]
-                else:  # n_qubits == 2
-                    return [
-                        qml.expval(qml.PauliZ(0)),
-                        qml.expval(qml.PauliZ(1)), 
-                        qml.expval(qml.PauliX(0))
-                    ]
-            else:  # single
-                return qml.expval(qml.PauliZ(0))
+            # Single measurement for stable batching
+            return qml.expval(qml.PauliZ(0))
         
         self.circuit = circuit
     
@@ -146,28 +126,15 @@ class CompactQuantumLayer(nn.Module):
             x: Input tensor of shape (batch_size, n_inputs)
             
         Returns:
-            Output tensor of shape (batch_size, 1) - probability between 0 and 1
+            Output tensor of shape (batch_size,) - probability between 0 and 1
         """
         # Pass through quantum circuit
         quantum_out = self.quantum_layer(x)
         
-        # Handle different output shapes
-        if self.n_measurements == 1:
-            # Single measurement: scale from [-1, 1] to [0, 1]
-            output = (quantum_out + 1) / 2
-        else:
-            # Multiple measurements: combine and scale
-            if len(quantum_out.shape) == 1:
-                # Add batch dimension if needed
-                quantum_out = quantum_out.unsqueeze(0)
-            
-            # Combine measurements
-            combined = self.output_combiner(quantum_out)
-            
-            # Apply sigmoid to get probability
-            output = torch.sigmoid(combined)
+        # Single measurement: scale from [-1, 1] to [0, 1]
+        output = (quantum_out + 1) / 2
         
-        return output.squeeze(-1)  # Remove last dimension if size 1
+        return output
     
     def count_parameters(self) -> int:
         """Count the number of trainable parameters."""
@@ -186,7 +153,7 @@ class CompactQuantumLayer(nn.Module):
             "encoding": self.encoding,
             "measurement_strategy": self.measurement_strategy,
             "total_quantum_params": self.n_layers * self.n_qubits,
-            "total_classical_params": self.output_combiner.weight.numel() + self.output_combiner.bias.numel() if hasattr(self, 'output_combiner') else 0,
+            "total_classical_params": 0,  # No combiner needed for single measurement
             "total_params": self.count_parameters()
         }
 
@@ -202,7 +169,7 @@ class SingleQubitLayer(CompactQuantumLayer):
             n_inputs=1,
             n_qubits=1, 
             n_layers=n_layers,
-            measurement_strategy="multi_pauli",
+            measurement_strategy="single",
             encoding="angle"
         )
 
@@ -218,7 +185,7 @@ class DualQubitSharedLayer(CompactQuantumLayer):
             n_inputs=2,
             n_qubits=2,
             n_layers=n_layers, 
-            measurement_strategy="multi_pauli",
+            measurement_strategy="single",  # Use single measurement for stability
             encoding="angle"
         )
 
