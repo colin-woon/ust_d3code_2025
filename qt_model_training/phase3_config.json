@@ -1,0 +1,41 @@
+{
+  "data_dir": "data/fake_audio",
+  "results_dir": "results",
+  "cache_dir": "cache",
+  "model_name": "phase3_quantum_bottleneck",
+  
+  "architecture": {
+    "bottleneck_dim": 2,
+    "quantum_layers": 2,
+    "quantum_type": "dual_qubit"
+  },
+  
+  "training": {
+    "epochs": 30,
+    "batch_size": 32,
+    "learning_rate": 0.001,
+    "quantum_lr": 0.01,
+    "early_stopping_patience": 5,
+    "min_delta": 0.001
+  },
+  
+  "evaluation": {
+    "save_plots": true,
+    "save_confusion_matrix": true,
+    "compute_calibration": true
+  },
+  
+  "optimization": {
+    "use_parameter_groups": true,
+    "gradient_monitoring": true,
+    "gradient_clipping": false,
+    "gradient_clip_value": 1.0
+  },
+  
+  "experimental": {
+    "bottleneck_activation": "tanh",
+    "quantum_initialization": "small",
+    "enable_quantum_noise": false,
+    "noise_strength": 0.01
+  }
+}
