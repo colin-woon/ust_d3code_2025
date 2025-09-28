@@ -33,64 +33,87 @@ import pennylane as qml
 # Import the ClassicalCNN class from the Phase 1 script
 from phase1_classical_baseline import ClassicalCNN
 
+# Import our caching module
+from data_cache import DataCache
 
 # Configuration
 DATA_DIR = "data/fake_audio"
 RESULTS_DIR = "results"
+CACHE_DIR = "cache"
 CLASSICAL_MODEL_PATH = os.path.join(RESULTS_DIR, "classical_model.pth")
 HYBRID_MODEL_PATH = os.path.join(RESULTS_DIR, "quantum_hybrid_model.pth")
 N_QUBITS = 4
 N_LAYERS = 3
 
 def setup_directories():
+    """Create necessary directories for results and cache."""
     os.makedirs(RESULTS_DIR, exist_ok=True)
+    os.makedirs(CACHE_DIR, exist_ok=True)
 
 def extract_features_and_labels():
-    print("🎵 Extracting features from audio files...")
+    """
+    Extract features and labels from audio files with caching support.
+    Uses DataCache to avoid reprocessing unchanged audio files.
+    """
+    # Initialize cache
+    cache = DataCache(DATA_DIR, CACHE_DIR)
+    
+    # Show cache status  
+    cache.print_cache_status()
+    
+    def _extract_features_impl():
+        """Internal function that performs the actual feature extraction."""
+        print("🎵 Extracting features from audio files...")
 
-    real_files_path = os.path.join(DATA_DIR, "Original_audios")
-    fake_files_path = os.path.join(DATA_DIR, "Fake_audios")
+        real_files_path = os.path.join(DATA_DIR, "Original_audios")
+        fake_files_path = os.path.join(DATA_DIR, "Fake_audios")
 
-    if not os.path.exists(real_files_path) or not os.path.exists(fake_files_path):
-        print(f"❌ Error: Data directories not found.")
-        print(f"   Please make sure the following directories exist:")
-        print(f"   - {os.path.abspath(real_files_path)}")
-        print(f"   - {os.path.abspath(fake_files_path)}")
-        print("   Please download the dataset and place it in the correct location.")
-        exit(1) # Exit the script if data is not found
+        if not os.path.exists(real_files_path) or not os.path.exists(fake_files_path):
+            print(f"❌ Error: Data directories not found.")
+            print(f"   Please make sure the following directories exist:")
+            print(f"   - {os.path.abspath(real_files_path)}")
+            print(f"   - {os.path.abspath(fake_files_path)}")
+            print("   Please download the dataset and place it in the correct location.")
+            exit(1) # Exit the script if data is not found
 
-    real_files = glob.glob(os.path.join(real_files_path, "*.wav"))
-    fake_files = glob.glob(os.path.join(fake_files_path, "*.wav"))
+        real_files = glob.glob(os.path.join(real_files_path, "*.wav"))
+        fake_files = glob.glob(os.path.join(fake_files_path, "*.wav"))
 
-    if not real_files and not fake_files:
-        print(f"❌ Error: No .wav files found in data directories.")
-        print(f"   Please check the contents of:")
-        print(f"   - {os.path.abspath(real_files_path)}")
-        print(f"   - {os.path.abspath(fake_files_path)}")
-        exit(1)
+        if not real_files and not fake_files:
+            print(f"❌ Error: No .wav files found in data directories.")
+            print(f"   Please check the contents of:")
+            print(f"   - {os.path.abspath(real_files_path)}")
+            print(f"   - {os.path.abspath(fake_files_path)}")
+            exit(1)
 
-    all_features = []
-    all_labels = []
+        all_features = []
+        all_labels = []
 
-    for file_path in real_files + fake_files:
-        try:
-            audio, sr = librosa.load(file_path, sr=16000, mono=True)
-            segments = segment_and_extract_features(audio, sr)
+        print(f"Found {len(real_files)} real and {len(fake_files)} fake audio files")
 
-            label = 'Real' if 'Original' in file_path else 'Fake'
-            for seg in segments:
-                all_features.append(seg)
-                all_labels.append(label)
+        for file_path in real_files + fake_files:
+            try:
+                audio, sr = librosa.load(file_path, sr=16000, mono=True)
+                segments = segment_and_extract_features(audio, sr)
 
-            print(f"✅ Processed: {Path(file_path).name} ({label})")
-        except Exception as e:
-            print(f"❌ Error processing {file_path}: {e}")
+                label = 'Real' if 'Original' in file_path else 'Fake'
+                for seg in segments:
+                    all_features.append(seg)
+                    all_labels.append(label)
 
-    if not all_features:
-        print("❌ Error: No features were extracted. The dataset might be empty or corrupted.")
-        exit(1)
+                print(f"✅ Processed: {Path(file_path).name} ({label})")
+            except Exception as e:
+                print(f"❌ Error processing {file_path}: {e}")
 
-    return all_features, all_labels
+        if not all_features:
+            print("❌ Error: No features were extracted. The dataset might be empty or corrupted.")
+            exit(1)
+
+        print(f"🎯 Total extracted features: {len(all_features)}")
+        return all_features, all_labels
+    
+    # Use cache to get or extract features
+    return cache.get_or_extract_features(_extract_features_impl)
 
 def segment_and_extract_features(audio, sr=16000):
     segment_samples = int(2.0 * sr)

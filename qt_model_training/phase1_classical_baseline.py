@@ -29,38 +29,69 @@ import glob
 from pathlib import Path
 import joblib
 
+# Import our caching module
+from data_cache import DataCache
+
 # Configuration
 DATA_DIR = "data/fake_audio"
 RESULTS_DIR = "results"
+CACHE_DIR = "cache"
 MODEL_PATH = os.path.join(RESULTS_DIR, "classical_model.pth")
 
 def setup_directories():
+    """Create necessary directories for results and cache."""
     os.makedirs(RESULTS_DIR, exist_ok=True)
+    os.makedirs(CACHE_DIR, exist_ok=True)
 
 def extract_features_and_labels():
-    print("🎵 Extracting features from audio files...")
+    """
+    Extract features and labels from audio files with caching support.
+    Uses DataCache to avoid reprocessing unchanged audio files.
+    """
+    # Initialize cache
+    cache = DataCache(DATA_DIR, CACHE_DIR)
+    
+    # Show cache status
+    cache.print_cache_status()
+    
+    def _extract_features_impl():
+        """Internal function that performs the actual feature extraction."""
+        print("🎵 Extracting features from audio files...")
 
-    real_files = glob.glob(f"{DATA_DIR}/Original_audios/*.wav")
-    fake_files = glob.glob(f"{DATA_DIR}/Fake_audios/*.wav")
+        real_files = glob.glob(f"{DATA_DIR}/Original_audios/*.wav")
+        fake_files = glob.glob(f"{DATA_DIR}/Fake_audios/*.wav")
 
-    all_features = []
-    all_labels = []
+        if not real_files and not fake_files:
+            print(f"❌ Error: No .wav files found in data directories.")
+            print(f"   Please check the contents of:")
+            print(f"   - {os.path.abspath(os.path.join(DATA_DIR, 'Original_audios'))}")
+            print(f"   - {os.path.abspath(os.path.join(DATA_DIR, 'Fake_audios'))}")
+            exit(1)
 
-    for file_path in real_files + fake_files:
-        try:
-            audio, sr = librosa.load(file_path, sr=16000, mono=True)
-            segments = segment_and_extract_features(audio, sr)
+        all_features = []
+        all_labels = []
 
-            label = 'Real' if 'Original' in file_path else 'Fake'
-            for seg in segments:
-                all_features.append(seg)
-                all_labels.append(label)
+        print(f"Found {len(real_files)} real and {len(fake_files)} fake audio files")
 
-            print(f"✅ Processed: {Path(file_path).name} ({label})")
-        except Exception as e:
-            print(f"❌ Error processing {file_path}: {e}")
+        for file_path in real_files + fake_files:
+            try:
+                audio, sr = librosa.load(file_path, sr=16000, mono=True)
+                segments = segment_and_extract_features(audio, sr)
 
-    return all_features, all_labels
+                label = 'Real' if 'Original' in file_path else 'Fake'
+                for seg in segments:
+                    all_features.append(seg)
+                    all_labels.append(label)
+
+                print(f"✅ Processed: {Path(file_path).name} ({label})")
+            except Exception as e:
+                print(f"❌ Error processing {file_path}: {e}")
+
+        print(f"🎯 Total extracted features: {len(all_features)}")
+        return all_features, all_labels
+    
+    # Use cache to get or extract features
+    return cache.get_or_extract_features(_extract_features_impl)
 
 def segment_and_extract_features(audio, sr=16000):
     segment_samples = int(2.0 * sr)
@@ -189,7 +220,7 @@ def train_and_evaluate(X, y):
     optimizer = optim.Adam(model.parameters())
 
     # Training loop
-    epochs = 20
+    epochs = 50
     batch_size = 32
     history = {'train_loss': [], 'train_acc': [], 'val_loss': [], 'val_acc': []}
 
